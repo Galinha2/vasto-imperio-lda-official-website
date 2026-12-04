@@ -1,6 +1,5 @@
-import { listSales } from "@/lib/admin/store.mjs";
+import { listSales, listQuoteEmails } from "@/lib/admin/store.mjs";
 import { assertSession } from "@/lib/admin/auth.mjs";
-import { getSentMailboxMessage, listSentMailbox } from "@/lib/email/send-with-sent-copy.mjs";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -13,19 +12,8 @@ function validItem(item) {
 export async function GET(request) {
   try {
     assertSession(request);
-    const url = new URL(request.url);
-    const mailboxUid = url.searchParams.get("mailboxUid");
-    if (mailboxUid !== null) {
-      const message = await getSentMailboxMessage(Number(mailboxUid));
-      return NextResponse.json({ email: { ...message, message: extractReadableMessage(message.source) } }, { headers: { "Cache-Control": "no-store" } });
-    }
-    try {
-      const emails = await listSentMailbox();
-      return NextResponse.json({ emails, source: "mailbox" }, { headers: { "Cache-Control": "no-store" } });
-    } catch (mailboxError) {
-      console.error("[admin-email-history] IMAP history unavailable", mailboxError.message);
-    }
     const grouped = new Map();
+    for (const item of await listQuoteEmails()) if (validItem(item)) grouped.set(item.id, {...item, sales: []});
     for (const sale of await listSales({ includeArchived: true })) {
       const history = Array.isArray(sale.emailHistory) && sale.emailHistory.length
         ? sale.emailHistory.filter(validItem)

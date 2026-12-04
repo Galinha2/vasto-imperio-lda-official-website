@@ -133,6 +133,35 @@ async function cloud(endpoint, options = {}) {
   return response;
 }
 
+export async function listCustomerProfiles() {
+  if (storageMode() === "cloud") return (await cloud('/rest/v1/admin_customers?select=id,record&order=updated_at.desc&limit=10000')).json();
+  return readLocalJson(path.join(directory(), 'customers.json'), []);
+}
+
+export async function saveCustomerProfile(id, record) {
+  if (!/^[a-f0-9-]{36}$/.test(id)) throw fail('Cliente inválido.', 400);
+  if (storageMode() === 'cloud') {
+    await cloud('/rest/v1/admin_customers?on_conflict=id', { method:'POST', headers:{ 'Content-Type':'application/json', Prefer:'resolution=merge-duplicates' }, body:JSON.stringify({id,record,updated_at:new Date().toISOString()}) });
+    return;
+  }
+  const profiles = await listCustomerProfiles();
+  await writeLocalJson(path.join(directory(), 'customers.json'), [{ id, record }, ...profiles.filter(item => item.id !== id)]);
+}
+
+export async function listQuoteEmails() {
+  if (storageMode() === 'cloud') return (await cloud('/rest/v1/admin_quote_emails?select=record&order=sent_at.desc&limit=1000')).json().then(rows => rows.map(row => row.record));
+  return readLocalJson(path.join(directory(), 'quote-emails.json'), []);
+}
+
+export async function saveQuoteEmail(record) {
+  if (storageMode() === 'cloud') {
+    await cloud('/rest/v1/admin_quote_emails', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id:record.id, sent_at:record.sentAt, record})});
+    return;
+  }
+  const entries = await listQuoteEmails();
+  await writeLocalJson(path.join(directory(), 'quote-emails.json'), [record, ...entries]);
+}
+
 export async function getCommissionData() {
   if (storageMode() === "cloud") {
     const [settingsRows, paymentRows] = await Promise.all([

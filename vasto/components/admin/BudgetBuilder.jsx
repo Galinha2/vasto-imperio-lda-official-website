@@ -9,7 +9,7 @@ import { hasCustomerName, resolveCustomerName } from "@/lib/customer-identity.mj
 import { quoteFilename } from "@/lib/quote-filenames.mjs";
 import CustomerSuggestionInput from "./CustomerSuggestionInput";
 import QuoteEmailButton from "./QuoteEmailButton";
-import { lineDiscount, lineNet } from "@/lib/quote-discounts.mjs";
+import { applyBaseDiscount, lineDiscount, lineNet } from "@/lib/quote-discounts.mjs";
 import generateBudgetPdf from "@/lib/generateBudgetPdf";
 import { notifySaleSaved } from "@/lib/admin/sale-updates.mjs";
 import { MdOutlineDelete } from "react-icons/md";
@@ -450,7 +450,7 @@ export default function BudgetBuilder({ editSaleId = "", duplicateSaleId = "" })
           </button>
         </div>
 
-        <p className="mt-4 text-xs leading-relaxed text-[#6e6e73]">Defina o desconto em % em cada linha. Um campo vazio usa o desconto base; 0% retira o desconto dessa linha. O desconto da linha substitui o desconto base. Os portes não têm desconto.</p>
+        <p className="mt-4 text-xs leading-relaxed text-[#6e6e73]">Ao alterar o desconto base, este é aplicado a todos os artigos. Depois, pode definir um desconto diferente por linha: deixe o campo vazio para usar o desconto base ou indique 0% para retirar o desconto. Os portes não têm desconto.</p>
         </section>
 
         <section aria-label="Dados do cliente e totais" className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.8fr)]">
@@ -462,7 +462,7 @@ export default function BudgetBuilder({ editSaleId = "", duplicateSaleId = "" })
               Desconto base
               <span className="mt-1 flex h-12 w-32 items-center gap-1 rounded-full border border-[#e5e5e7] bg-[#f5f5f7] px-4 focus-within:border-[#0879c0] focus-within:ring-4 focus-within:ring-[#0879c0]/10">
                 <input type="number" min="0" max="100" step="0.01" inputMode="decimal" aria-label="Percentagem de desconto" value={descontoSelecionado}
-                  onChange={(event) => { const value = event.target.value; setDescontoSelecionado(value === "" ? "" : Math.min(100, Math.max(0, Number(value) || 0))); }}
+                  onChange={(event) => { const value = event.target.value; setDescontoSelecionado(value === "" ? "" : Math.min(100, Math.max(0, Number(value) || 0))); setLinhas(applyBaseDiscount); }}
                   onBlur={() => { if (descontoSelecionado === "") setDescontoSelecionado(0); }}
                   className="min-w-0 w-full bg-transparent text-sm font-medium text-[#1d1d1f] outline-none" />
                 <span className="text-sm">%</span>

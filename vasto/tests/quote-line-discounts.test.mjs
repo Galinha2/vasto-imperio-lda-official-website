@@ -1,6 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {lineNet, lineDiscount} from '../lib/quote-discounts.mjs';
+import {applyBaseDiscount, lineNet, lineDiscount} from '../lib/quote-discounts.mjs';
+
+test('changing base replaces imported line rates and later overrides never stack', () => {
+ const original=[{produto:'Viga',preco:100,unidades:1,total:100,discountPercent:15},{produto:'Bastidor',preco:100,unidades:1,total:100,discountPercent:0},{produto:'Portes',preco:10,unidades:1,total:10,isPortes:true}];
+ const lines=applyBaseDiscount(original);
+ assert.deepEqual(lines.map(line=>lineNet(line,10)),[90,90,10]);
+ const edited=[{...lines[0],discountPercent:28},{...lines[1],discountPercent:0},lines[2]];
+ assert.deepEqual(edited.map(line=>lineNet(line,10)),[72,100,10]);
+ assert.deepEqual(applyBaseDiscount(edited).map(line=>lineNet(line,20)),[80,80,10]);
+ assert.equal(original[0].discountPercent,15);
+});
 import {validateQuoteLines} from '../lib/admin/editable-quote.mjs';
 test('mixed rack, picking and light discounts survive JSON and validate against net totals',()=>{
  const lines=[25,15,10].map((discountPercent,i)=>({produto:['Racks','Picking','Ligeiras'][i],preco:100,unidades:2,total:200,discountPercent}));

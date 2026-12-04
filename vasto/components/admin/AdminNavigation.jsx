@@ -3,7 +3,7 @@
 import styles from "./AdminNavigation.module.css";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IoDocumentTextOutline, IoStatsChartOutline, IoConstructOutline, IoPieChartOutline, IoWalletOutline, IoChatbubblesOutline, IoSettingsOutline } from "react-icons/io5";
+import { IoDocumentTextOutline, IoStatsChartOutline, IoConstructOutline, IoPieChartOutline, IoWalletOutline, IoChatbubblesOutline, IoSettingsOutline, IoPeopleOutline, IoMailOutline } from "react-icons/io5";
 
 import AdminPreferences, { useAdminPreferences } from "./AdminPreferences";
 
@@ -19,6 +19,8 @@ const sections = [
   { href: "/admin/estatisticas", label: "Estatísticas", Icon: IoPieChartOutline },
   { href: "/admin/comissoes", label: "Comissões", Icon: IoWalletOutline },
   { href: "/admin/orcamentos", label: "Orçamentos", Icon: IoDocumentTextOutline },
+  { href: "/admin/clientes", label: "Clientes", Icon: IoPeopleOutline },
+  { href: "/admin/emails", label: "Emails enviados", Icon: IoMailOutline },
   { href: "/admin/simulador", label: "Configurador", Icon: IoConstructOutline },
   { href: "/admin/conversas", label: "Conversas", Icon: IoChatbubblesOutline },
   { href: "/admin/definicoes", label: "Definições", Icon: IoSettingsOutline },

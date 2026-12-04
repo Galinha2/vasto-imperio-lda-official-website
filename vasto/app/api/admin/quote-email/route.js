@@ -1,4 +1,4 @@
-import { markSaleEmailSent } from "@/lib/admin/store.mjs";
+import { markSaleEmailSent, saveQuoteEmail } from "@/lib/admin/store.mjs";
 import { quoteEmailAttachments } from "@/lib/admin/quote-email-attachments.mjs";
 import { validateAttachment } from "@/lib/email/attachments.mjs";
 import { readFile } from "node:fs/promises";
@@ -49,6 +49,8 @@ export async function POST(request) {
     const emailEventId = randomUUID();
     const attachmentNames = attachments.filter((attachment) => !attachment.cid).map((attachment) => attachment.filename);
     let trackingWarning = "";
+    try { await saveQuoteEmail({id:emailEventId, sentAt:new Date().toISOString(), to:email, subject, message, followUp, attachmentNames, saleIds}); }
+    catch { trackingWarning = "O email foi enviado, mas não foi possível guardá-lo no histórico. Não volte a enviar por esse motivo."; }
     for (const saleId of saleIds) {
       try { sentSales.push(await markSaleEmailSent(saleId, email, { followUp, subject, message, eventId: emailEventId, attachmentNames })); }
       catch { trackingWarning = "O email foi enviado, mas não foi possível atualizar o indicador de envio em todos os orçamentos. Não volte a enviar por esse motivo."; }

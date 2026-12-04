@@ -1,5 +1,5 @@
 import { verifySession, SESSION_COOKIE } from "../../../lib/admin/auth.mjs";
-import { listSales } from "../../../lib/admin/store.mjs";
+import { listSales, listCustomerProfiles } from "../../../lib/admin/store.mjs";
 import { customerSuggestions } from "../../../lib/admin/customer-suggestions.mjs";
 import { hasCustomerName } from "../../../lib/customer-identity.mjs";
 import { addressFromRaciusHtml, postalAddressFromNifHtml, raciusUrlFromNifHtml } from "../../../lib/nif-address.mjs";
@@ -23,6 +23,9 @@ export default async function handler(req, res) {
   // Names from previous orders are private: only expose them to an authenticated admin.
   if (verifySession(req.cookies?.[SESSION_COOKIE])) {
     try {
+      const profiles = await listCustomerProfiles().catch(() => []);
+      const profile = profiles.find(item => item.record.nif === nif)?.record;
+      if (profile) return res.status(200).json({ nome: profile.name, nif, codigoPostal: profile.address || "", morada: profile.address || "", source: "ficha" });
       const customer = customerSuggestions(await listSales(), nif, "nif").find((item) => item.nif === nif);
       if (customer) return res.status(200).json({ nome: customer.name, nif: customer.nif, codigoPostal: customer.address || "", source: "historico" });
     } catch { /* A history lookup failure must not prevent manual entry. */ }

@@ -184,6 +184,7 @@ export default function SimulatorAdmin() {
       const form = new FormData();
       form.append("email", emailCliente.trim());
       form.append("telefone", telefoneCliente.trim());
+      form.append("moradaFiscal", dadosEmpresa?.codigoPostal?.trim() || "");
       form.append("pdf", pdf, quoteFilename({ quoteType: cart?.entries.length ? "Conjunto" : simuladorAtivo, customerName: resolveCustomerName(dadosEmpresa, nomeCliente) }));
       form.append("image", imagemBlob, quoteFilename({ quoteType: cart?.entries.length ? "Conjunto" : simuladorAtivo, customerName: resolveCustomerName(dadosEmpresa, nomeCliente) }, "Desenho", "jpg"));
       form.append("image3d", imagem3dBlob, quoteFilename({ quoteType: cart?.entries.length ? "Conjunto" : simuladorAtivo, customerName: resolveCustomerName(dadosEmpresa, nomeCliente) }, "Desenho 3D", "jpg"));

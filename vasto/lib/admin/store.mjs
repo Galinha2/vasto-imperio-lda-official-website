@@ -518,7 +518,7 @@ export async function ungroupSaleQuote(id) {
   return listSales();
 }
 
-export async function reviseSaleQuote(id, pdf, expectedUpdatedAt, lines, discount, email, phone) {
+export async function reviseSaleQuote(id, pdf, expectedUpdatedAt, lines, discount, email, phone, address) {
   const existing = await getSale(id);
   if (!existing) throw fail("Orçamento não encontrado.", 404);
   if (existing.updatedAt !== expectedUpdatedAt) throw fail("Este orçamento foi alterado entretanto. Volte a abri-lo antes de guardar.", 409);
@@ -537,7 +537,7 @@ export async function reviseSaleQuote(id, pdf, expectedUpdatedAt, lines, discoun
   const archive = `revisions/${id}/${revision}`;
   const { quoteRevisions: previousRevisions = [], ...snapshot } = existing;
   const quoteRevisions = [...previousRevisions, { path: archive, record: snapshot }];
-  const updated = { ...existing, customerPhone: contactPhone ?? parsed.customerPhone ?? existing.customerPhone ?? "", ...(parsed.quoteNumber ? { quoteNumber: parsed.quoteNumber } : {}), quoteRevisions, customerName: parsed.customerName, nif: parsed.nif, subtotal: parsed.subtotal, vat: parsed.vat, total: parsed.total, updatedAt: new Date().toISOString(), quoteRevision: (existing.quoteRevision || 0) + 1, quoteLines: lines, discountPercent: discount, previousQuoteRevision: archive, orderDetails: { ...existing.orderDetails, ...(contactEmail !== undefined ? { email: contactEmail } : {}), ...(contactPhone !== undefined ? { telefone: contactPhone } : {}), artigos: lines } };
+  const updated = { ...existing, customerPhone: contactPhone ?? parsed.customerPhone ?? existing.customerPhone ?? "", ...(parsed.quoteNumber ? { quoteNumber: parsed.quoteNumber } : {}), quoteRevisions, customerName: parsed.customerName, nif: parsed.nif, subtotal: parsed.subtotal, vat: parsed.vat, total: parsed.total, updatedAt: new Date().toISOString(), quoteRevision: (existing.quoteRevision || 0) + 1, quoteLines: lines, discountPercent: discount, previousQuoteRevision: archive, orderDetails: { ...existing.orderDetails, ...(contactEmail !== undefined ? { email: contactEmail } : {}), ...(contactPhone !== undefined ? { telefone: contactPhone } : {}), ...(address !== undefined ? { moradaFiscal: String(address || "").trim().slice(0, 500) } : {}), artigos: lines } };
   const savePdf = async (bytes) => {
     if (storageMode() === "cloud") await cloud(`/storage/v1/object/${bucket()}/${id}.pdf`, { method: "POST", headers: { "Content-Type": "application/pdf", "x-upsert": "true" }, body: bytes });
     else { const temp = path.join(directory(), `${id}.${revision}.pdf.tmp`); await writeFile(temp, bytes, { mode: 0o600 }); await rename(temp, path.join(directory(), `${id}.pdf`)); }

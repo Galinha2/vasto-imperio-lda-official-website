@@ -31,6 +31,7 @@ export default function BudgetBuilder({ editSaleId = "", duplicateSaleId = "" })
   const [sendingToSales, setSendingToSales] = useState(false);
 
   const quoteNumberRef = useRef(null);
+  const addressVersion = useRef(0);
   const [duplicateRecord, setDuplicateRecord] = useState(null);
   const sourceSaleId = editSaleId || duplicateSaleId;
   const [editingRecord, setEditingRecord] = useState(null);
@@ -51,6 +52,18 @@ export default function BudgetBuilder({ editSaleId = "", duplicateSaleId = "" })
         setTelefoneCliente(record.orderDetails?.telefone ?? record.customerPhone ?? "");
         setNif(record.nif || ""); setNomeClienteManual(record.customerName);
         setDadosEmpresa({ nome: record.customerName, nif: record.nif, codigoPostal: record.orderDetails?.moradaFiscal || "" });
+        const addressRequest = ++addressVersion.current;
+        const field = /^\d{9}$/.test(record.nif || "") ? "nif" : "name";
+        const query = field === "nif" ? record.nif : record.customerName;
+        if (query && (field === "nif" || query.trim().length >= 2)) {
+          fetch(`/api/admin/customers?field=${field}&q=${encodeURIComponent(query)}`, { cache: "no-store" })
+            .then(response => response.ok ? response.json() : null)
+            .then(data => {
+              if (!active || addressRequest !== addressVersion.current) return;
+              const profile = data?.customers?.find(customer => customer.id && (field === "nif" ? customer.nif === record.nif : !customer.nif && customer.name.trim().toLocaleLowerCase("pt-PT") === record.customerName.trim().toLocaleLowerCase("pt-PT")));
+              if (profile) setDadosEmpresa(current => ({ ...current, codigoPostal: profile.address || "" }));
+            }).catch(() => {});
+        }
       }).catch((error) => { if (active) setQuoteLoadError(error.message); })
       .finally(() => { if (active) setLoadingQuote(false); });
     return () => { active = false; };
@@ -67,6 +80,7 @@ export default function BudgetBuilder({ editSaleId = "", duplicateSaleId = "" })
 
   const nifLookupVersion = useRef(0);
   const selectCustomer = (customer) => {
+    addressVersion.current++;
     nifLookupVersion.current++;
     setEmailCliente(customer.email || ""); setTelefoneCliente(customer.phone || "");
     setNif(customer.nif); setNomeClienteManual(customer.name); setLoadingNif(false);
@@ -230,6 +244,7 @@ export default function BudgetBuilder({ editSaleId = "", duplicateSaleId = "" })
       const form = new FormData();
       form.append("email", emailCliente.trim());
       form.append("telefone", telefoneCliente.trim());
+      form.append("moradaFiscal", dadosEmpresa?.codigoPostal?.trim() || "");
       if (duplicateRecord) form.append("duplicateSourceId", duplicateRecord.id);
       form.append("pdf", pdf, quoteFilename({ lines: linhas, customerName: resolveCustomerName(dadosEmpresa, nomeClienteManual) }));
       if (editingRecord) {
@@ -477,6 +492,7 @@ export default function BudgetBuilder({ editSaleId = "", duplicateSaleId = "" })
                 value={nif}
                 onChange={(e) => {
                   const valor = e.target.value.replace(/[^0-9]/g, "");
+                  addressVersion.current++;
                   nifLookupVersion.current++;
                   setNif(valor);
                   if (valor.length === 9) {
@@ -491,13 +507,14 @@ export default function BudgetBuilder({ editSaleId = "", duplicateSaleId = "" })
                 className="h-12 w-full rounded-full border border-[#e5e5e7] bg-[#f5f5f7] px-4 text-sm outline-none transition placeholder:text-[#86868b] focus:border-(--blue) focus:ring-4 focus:ring-[#0879c0]/10"
                 placeholder="Nome do Cliente"
                 value={nomeClienteManual}
-                onChange={(e) => setNomeClienteManual(e.target.value)}
+                onChange={(e) => { addressVersion.current++; setNomeClienteManual(e.target.value); }}
               />
               {loadingNif && (
                 <span className="text-xs mt-1">A procurar dados...</span>
               )}
               <input type="email" value={emailCliente} onChange={(event) => setEmailCliente(event.target.value)} placeholder="Email do cliente (opcional)" aria-label="Email do cliente" className="h-12 w-full rounded-full border border-[#e5e5e7] bg-[#f5f5f7] px-4 text-sm outline-none focus:border-[#0879c0]" />
               <input type="tel" autoComplete="tel" maxLength={80} value={telefoneCliente} onChange={(event) => setTelefoneCliente(event.target.value)} placeholder="Telemóvel do cliente (opcional)" aria-label="Telemóvel do cliente" className="h-12 w-full rounded-full border border-[#e5e5e7] bg-[#f5f5f7] px-4 text-sm outline-none focus:border-[#0879c0]" />
+              <input type="text" autoComplete="billing street-address" maxLength={500} value={dadosEmpresa?.codigoPostal || ""} onChange={(event) => { addressVersion.current++; nifLookupVersion.current++; setLoadingNif(false); setDadosEmpresa(current => ({ ...(current || {}), nif, codigoPostal: event.target.value })); }} placeholder="Morada do cliente (opcional)" aria-label="Morada do cliente" className="h-12 w-full rounded-full border border-[#e5e5e7] bg-[#f5f5f7] px-4 text-sm outline-none focus:border-[#0879c0]" />
               {dadosEmpresa && !loadingNif && !hasCustomerName(dadosEmpresa.nome) && <p className="text-xs leading-relaxed text-[#86868b]">Não foi encontrado um nome para este NIF. Escreva o nome do cliente no campo acima; será usado no orçamento e guardado nas vendas.</p>}
               {dadosEmpresa && !loadingNif && (
                 <div className="mt-1 rounded-2xl border border-[#e5e5e7] bg-[#f5f5f7] p-4 text-sm text-[#6e6e73]">

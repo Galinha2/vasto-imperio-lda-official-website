@@ -32,6 +32,7 @@ export async function POST(request) {
     const data = await request.formData();
     const email = customerEmail(data.get("email"));
     const phone = data.has("telefone") ? customerPhone(data.get("telefone")) : undefined;
+    const address = data.has("moradaFiscal") ? String(data.get("moradaFiscal") || "").trim().slice(0, 500) : undefined;
     const file = data.get("pdf");
     if (!file || typeof file.arrayBuffer !== "function" || file.size > 6 * 1024 * 1024) {
       return NextResponse.json({ error: "Escolha um ficheiro PDF com até 6 MB." }, { status: 400 });
@@ -45,7 +46,7 @@ export async function POST(request) {
     const duplicateSourceId = String(data.get("duplicateSourceId") || "");
     const duplicateSource = duplicateSourceId ? await getSale(duplicateSourceId) : null;
     if (duplicateSource && !sameQuoteCustomer(duplicateSource, record)) return NextResponse.json({ error: "A cópia deve manter o cliente do orçamento original." }, { status: 400 });
-    const sale = await createSale({ ...record, entryOrigin: "admin", orderDetails: { ...(email ? { email } : {}), telefone: phone ?? record.customerPhone ?? "" } }, buffer);
+    const sale = await createSale({ ...record, entryOrigin: "admin", orderDetails: { ...(email ? { email } : {}), telefone: phone ?? record.customerPhone ?? "", ...(address !== undefined ? { moradaFiscal: address } : {}) } }, buffer);
     if (duplicateSource) {
       try {
         const images = [];

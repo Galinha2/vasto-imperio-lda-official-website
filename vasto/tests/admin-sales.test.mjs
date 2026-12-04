@@ -541,9 +541,10 @@ test("editing keeps the sale identity, workflow and images while updating totals
   assert.deepEqual(await editableQuote(before, pdf), { lines, discount: 10 });
   const changed = [{ ...lines[0], unidades: 3, total: 300 }];
   const revisedPdf = pdfWithMetadata({ ...metadata, customerName: "Editar teste", subtotal: 270, vat: 62.1, total: 332.1, quoteLines: changed, discountPercent: 10 });
-  const after = await reviseSaleQuote(before.id, revisedPdf, before.updatedAt, changed, 10, "cliente@example.com", "+351 928348117");
+  const after = await reviseSaleQuote(before.id, revisedPdf, before.updatedAt, changed, 10, "cliente@example.com", "+351 928348117", "Rua Principal 12, 2475-014 Benedita");
   assert.equal((await getSale(before.id)).orderDetails.email, "cliente@example.com");
   assert.equal((await getSale(before.id)).orderDetails.telefone, "+351 928348117");
+  assert.equal((await getSale(before.id)).orderDetails.moradaFiscal, "Rua Principal 12, 2475-014 Benedita");
   assert.equal(after.id, before.id);
   assert.equal(after.status, before.status);
   assert.equal(after.entryOrigin, "admin");

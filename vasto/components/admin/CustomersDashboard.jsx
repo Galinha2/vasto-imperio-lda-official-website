@@ -1,5 +1,6 @@
 "use client";
 
+import CustomerMailingButton from "./CustomerMailingButton";
 import { useEffect, useMemo, useState } from "react";
 import { IoAddOutline, IoArrowBackOutline, IoBusinessOutline, IoCallOutline, IoCheckmarkCircleOutline, IoCloseOutline, IoCreateOutline, IoLocationOutline, IoMailOutline, IoPeopleOutline, IoSearchOutline } from "react-icons/io5";
 
@@ -49,7 +50,7 @@ export default function CustomersDashboard() {
   }
 
   return <main className="mx-auto max-w-[1500px] px-4 py-8 sm:px-7 lg:px-10 lg:py-10 [&_button:enabled]:cursor-pointer">
-    <header className="flex flex-wrap items-end justify-between gap-5"><div><p className="text-[10px] font-semibold uppercase tracking-[.2em] text-[#0879c0]">Relações comerciais</p><h1 className="mt-2 text-[32px] font-semibold tracking-[-.045em] text-[#1d1d1f] sm:text-[38px]">Clientes</h1><p className="mt-1 text-sm leading-6 text-[#74777e]">Os seus contactos, organizados num só lugar.</p></div><button type="button" onClick={() => openEdit(null)} className="inline-flex h-11 items-center gap-2 rounded-full bg-[#0879c0] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0668a4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0879c0]"><IoAddOutline className="text-lg" /> Novo cliente</button></header>
+    <header className="flex flex-wrap items-end justify-between gap-5"><div><p className="text-[10px] font-semibold uppercase tracking-[.2em] text-[#0879c0]">Relações comerciais</p><h1 className="mt-2 text-[32px] font-semibold tracking-[-.045em] text-[#1d1d1f] sm:text-[38px]">Clientes</h1><p className="mt-1 text-sm leading-6 text-[#74777e]">Os seus contactos, organizados num só lugar.</p></div><div className="flex flex-wrap gap-3"><CustomerMailingButton customers={customers} loading={loading} /><button type="button" onClick={() => openEdit(null)} className="inline-flex h-11 items-center gap-2 rounded-full bg-[#0879c0] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0668a4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0879c0]"><IoAddOutline className="text-lg" /> Novo cliente</button></div></header>
 
     {error && !edit && <p role="alert" className="mt-5 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
     <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(350px,.95fr)] lg:items-start">

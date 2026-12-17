@@ -35,3 +35,12 @@ export function levelDimensionGroups(modules, levelsForModule) {
   });
   return [...groups.values()];
 }
+
+// Prefer an unchanged module for the shared outside dimensions. When all
+// modules have been edited, the outside dimensions belong to the last module.
+export function exteriorDimensionModule(modules, levelsForModule, slots) {
+  for (let index = modules.length - 1; index >= 0; index--) {
+    if (levelsForModule(index).length === slots) return index;
+  }
+  return Math.max(0, modules.length - 1);
+}

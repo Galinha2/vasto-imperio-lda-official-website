@@ -14,6 +14,7 @@ import SpacePlannerBay, { SpacePlannerDrawingDefs } from "./SpacePlannerBay";
 import { editSpacePlan, shelfKey, sharesStartFrame } from "@/lib/space-plan-editing.mjs";
 import { estimateSpacePlan } from "@/lib/space-catalog.mjs";
 import { pickingDiscountRate } from "@/lib/picking-discount.mjs";
+import { rackCanReserveFloor } from "@/lib/rack-level-layout.mjs";
 import { planSpace } from "@/lib/space-planner.mjs";
 
 const money = (n) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
@@ -71,13 +72,14 @@ export default function SpacePlanner({ models, initialType, onClose, onTypeChang
   const discountRate = !adminMode && type === "picking" ? pickingDiscountRate(estimate?.subtotal || 0) : 0;
   const discountedTotal = (estimate?.subtotal || 0) * (1 - discountRate);
   const validLevels = Number.isInteger(Number(form.levels)) && Number(form.levels) >= (type === "racks" ? 1 : 2) && Number(form.levels) <= 11;
+  const floorUnavailable = type === "racks" && Boolean(plan?.shelves.some(shelf => !rackCanReserveFloor(shelf.height, Number(form.levels))));
   const scale = 560 / Math.max(config.width || 1, config.length || 1);
   const W = config.width * scale, H = config.length * scale;
   const pad = 65;
   const field = (key, label, min, max, step = "0.1") => <label className="block text-sm font-semibold text-[#424245]">{label}<input type="number" min={min} max={max} step={step} value={form[key]} onChange={(e) => update(key, e.target.value)} className={control} /></label>;
 
   function prepareSpaceQuote() {
-    if (!estimate || !validLevels || !plan?.shelves.length) return;
+    if (!estimate || !validLevels || floorUnavailable || !plan?.shelves.length) return;
     const family = type === "ligeiras" ? 1 : type === "picking" ? 3 : 2;
     const entries = estimate.parts.filter((part) => part.quantity > 0).map((part) => ({ product: budget.produtos.find((product) => product.ref === family && product.produto === part.name && product["preço"] === part.price), quantity: part.quantity }));
     if (entries.some((entry) => !entry.product)) return;
@@ -156,8 +158,9 @@ export default function SpacePlanner({ models, initialType, onClose, onTypeChang
                 <p className="mt-3 text-xs leading-relaxed text-[#6e6e73]">{plan.shelves.length} módulos · {form.levels} níveis por módulo{type === "picking" ? ` · Tampo: ${form.material}` : ""}. Os módulos seguidos na mesma fila partilham o bastidor: uma fila de N módulos leva N + 1 bastidores. Inclui os componentes do catálogo, sem transporte ou montagem.</p>
                 {discountRate > 0 && validLevels && <p className="mt-2 text-sm font-semibold text-[#0879C0]">Desconto de {discountRate * 100}% aplicado: −{money(estimate.subtotal * discountRate)}</p>}
                 {!validLevels && <p role="alert" className="mt-3 text-xs text-amber-800">Escolha um número inteiro de níveis entre {type === "racks" ? 1 : 2} e 11 para calcular o preço.</p>}
-                <AddToSimulatorCart getQuote={prepareSpaceQuote} drawingRef={drawingRef} label={`Planeamento ${type === "ligeiras" ? "Estantes ligeiras" : type === "picking" ? "Picking" : "Racks"}`} disabled={!estimate || !validLevels || !plan.shelves.length} />
-                <button type="button" onClick={orderSpace} disabled={!estimate || !validLevels || !plan.shelves.length} className="simulator-pill mt-5 flex w-full cursor-pointer items-center justify-center rounded-full bg-(--orange) px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50">Pedir proposta</button>
+                {floorUnavailable && <p role="alert" className="mt-3 text-xs text-amber-800">Aumente a altura dos bastidores ou reduza os níveis para reservar espaço para uma palete carregada no chão.</p>}
+                <AddToSimulatorCart getQuote={prepareSpaceQuote} drawingRef={drawingRef} label={`Planeamento ${type === "ligeiras" ? "Estantes ligeiras" : type === "picking" ? "Picking" : "Racks"}`} disabled={!estimate || !validLevels || floorUnavailable || !plan.shelves.length} />
+                <button type="button" onClick={orderSpace} disabled={!estimate || !validLevels || floorUnavailable || !plan.shelves.length} className="simulator-pill mt-5 flex w-full cursor-pointer items-center justify-center rounded-full bg-(--orange) px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50">Pedir proposta</button>
                 <p className="mt-4 text-xs leading-relaxed text-[#86868b]">Ao valor acresce IVA à taxa legal em vigor. Transporte não incluído. Configuração sujeita a validação técnica.</p>
               </section>
               <section className="site-section site-glass rounded-2xl border border-[#e5e5e7] bg-white p-5"><h2 className="flex items-center gap-2 text-sm font-semibold"><IoGridOutline />Do desenho à configuração</h2><p className="mt-2 text-xs leading-relaxed text-[#6e6e73]">Sugestão geométrica baseada nas medidas do catálogo, com folga adicional para bastidores e 20 cm até ao teto. O comprimento indicado soma as filas; não é uma fila contínua. Os corredores para paletes devem ser validados para o equipamento de movimentação utilizado. Esta planta não valida capacidades de carga e ainda não considera pilares, outras portas ou obstáculos. Confirme acessos, abertura da porta e instalação com a nossa equipa.</p><div className="mt-4 flex flex-wrap gap-3"><button type="button" onClick={onClose} className="rounded-full bg-(--orange) px-5 py-2.5 text-xs font-semibold text-white">Voltar à configuração da fila</button><Link href="/orcamento" className="rounded-full border border-[#e5e5e7] px-5 py-2.5 text-xs font-semibold text-[#343438]">Pedir apoio para este espaço</Link></div><p className="mt-3 text-[11px] text-[#86868b]">Ao encomendar, a planta e os componentes desta disposição seguem anexados ao pedido.</p></section>

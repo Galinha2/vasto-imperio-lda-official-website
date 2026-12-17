@@ -39,12 +39,12 @@ export async function sendMailWithSentCopy(transporter, options, dependencies = 
         if (!appended) throw new Error("Não foi possível guardar a cópia nos Enviados.");
       }
     } finally { lock.release(); }
-    return { ...result, sentCopySaved: true };
+    return { ...result, messageId: compiled.messageId, sentCopySaved: true };
   } catch (error) {
     const diagnostic = sentCopyDiagnostic(error, stage);
     // Avoid logging credentials, recipient data or message contents.
     console.error("[mail-sent-copy]", diagnostic.code, diagnostic.message);
-    return { ...result, sentCopySaved: false, sentCopyError: diagnostic.message };
+    return { ...result, messageId: compiled.messageId, sentCopySaved: false, sentCopyError: diagnostic.message };
   } finally {
     if (client) {
       try { await client.logout(); } catch { client.close(); }
@@ -81,6 +81,42 @@ async function openSentMailbox(client) {
   const sent = process.env.IMAP_SENT_FOLDER || folders.find((folder) => folder.specialUse === "\\Sent")?.path;
   if (!sent) throw new Error("Pasta Enviados não identificada; configure IMAP_SENT_FOLDER.");
   return { sent, lock: await client.getMailboxLock(sent) };
+}
+
+export function sentAttachmentParts(structure) {
+  const result = [];
+  function visit(node) {
+    if (!node) return;
+    if (node.childNodes?.length) { node.childNodes.forEach(visit); return; }
+    const filename = node.dispositionParameters?.filename || node.parameters?.name;
+    if (node.part && filename && String(node.disposition || '').toLowerCase() !== 'inline') result.push({ part: node.part, filename, contentType: node.type || 'application/octet-stream', size: node.size || 0 });
+  }
+  visit(structure);
+  return result;
+}
+
+export async function downloadSentAttachment(messageId, index) {
+  if (typeof messageId !== 'string' || !messageId || messageId.length > 255 || /[\r\n]/.test(messageId) || !Number.isInteger(index) || index < 0 || index > 19) throw new Error('Anexo inválido.');
+  const client = sentMailboxClient();
+  let lock;
+  try {
+    const opened = await openSentMailbox(client); lock = opened.lock;
+    const matches = await client.search({ header: { 'message-id': messageId } }, { uid: true });
+    if (!matches?.length) throw new Error('A cópia deste email não foi encontrada na pasta Enviados.');
+    const uid = matches[matches.length - 1];
+    const message = await client.fetchOne(uid, { bodyStructure: true }, { uid: true });
+    const part = sentAttachmentParts(message?.bodyStructure)[index];
+    const maxBytes = 4 * 1024 * 1024;
+    if (!part || part.size > maxBytes) throw new Error('Anexo não encontrado ou demasiado grande para abrir no painel.');
+    const download = await client.download(uid, part.part, { uid: true, maxBytes: maxBytes + 1 });
+    if (!download.content) throw new Error('Não foi possível descarregar o anexo.');
+    const chunks = []; let size = 0;
+    for await (const chunk of download.content) { size += chunk.length; if (size > maxBytes) throw new Error('Anexo demasiado grande para abrir no painel.'); chunks.push(chunk); }
+    return { ...part, content: Buffer.concat(chunks) };
+  } finally {
+    try { lock?.release(); } catch {}
+    try { await client.logout(); } catch { client.close(); }
+  }
 }
 
 function addressList(addresses) {

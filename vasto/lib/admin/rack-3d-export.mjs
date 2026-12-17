@@ -38,6 +38,56 @@ export function frameDiagonalView(camera, bounds, aspect) {
   }
 }
 
+function addDimension(scene, start, end, label, size, vertical = false) {
+  const length = start.distanceTo(end);
+  const tick = Math.min(.07, size * .025);
+  const cross = vertical ? new THREE.Vector3(tick, 0, 0) : new THREE.Vector3(0, tick, 0);
+  const points = [start, end, start.clone().sub(cross), start.clone().add(cross), end.clone().sub(cross), end.clone().add(cross)];
+  const geometry = new THREE.BufferGeometry().setFromPoints(points);
+  const line = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: 0x52667b }));
+  line.renderOrder = 2;
+  scene.add(line);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024; canvas.height = 160;
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  context.fillStyle = 'rgba(255,255,255,.94)';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.font = '600 66px Arial';
+  context.textAlign = 'center'; context.textBaseline = 'middle';
+  context.fillStyle = '#34495e'; context.fillText(label, canvas.width / 2, canvas.height / 2);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const material = new THREE.SpriteMaterial({ map: texture, depthTest: false, depthWrite: false });
+  const sprite = new THREE.Sprite(material);
+  sprite.position.copy(start).add(end).multiplyScalar(.5);
+  sprite.position.y += Math.max(.08, size * .025);
+  const width = Math.max(.55, Math.min(1.25, length * .34));
+  sprite.scale.set(width, width * canvas.height / canvas.width, 1);
+  sprite.renderOrder = 3;
+  scene.add(sprite);
+}
+
+function addRackDimensions(scene, bounds, english) {
+  const size = bounds.getSize(new THREE.Vector3());
+  const min = bounds.min, max = bounds.max;
+  const offset = Math.max(.14, size.y * .06);
+  const format = value => `${value.toLocaleString(english ? 'en-IE' : 'pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`;
+  addDimension(scene,
+    new THREE.Vector3(min.x, min.y - offset, max.z + offset),
+    new THREE.Vector3(max.x, min.y - offset, max.z + offset),
+    `${english ? 'Length' : 'Comprimento'} · ${format(size.x)}`, size.y);
+  addDimension(scene,
+    new THREE.Vector3(min.x - offset, min.y, max.z + offset),
+    new THREE.Vector3(min.x - offset, max.y, max.z + offset),
+    `${english ? 'Height' : 'Altura'} · ${format(size.y)}`, size.y, true);
+  addDimension(scene,
+    new THREE.Vector3(max.x + offset, min.y - offset, min.z),
+    new THREE.Vector3(max.x + offset, min.y - offset, max.z),
+    `${english ? 'Depth' : 'Profundidade'} · ${format(size.z)}`, size.y);
+}
+
 export async function capture3dDrawing(entries, { english = false } = {}) {
   if (!entries?.length || entries.some(entry => !entry.preview3d?.length)) {
     throw new Error(english ? 'Edit and save older cart configurations to prepare their 3D drawings.' : 'Edite e guarde as configurações antigas do carrinho para preparar os desenhos 3D.');
@@ -83,7 +133,10 @@ export async function capture3dDrawing(entries, { english = false } = {}) {
             configuration.add(wrapper);
           }
           const camera = new THREE.PerspectiveCamera(32, width / (panelHeight - 100), .01, 500);
-          frameDiagonalView(camera, new THREE.Box3().setFromObject(configuration), width / (panelHeight - 100));
+          const bounds = new THREE.Box3().setFromObject(configuration);
+          addRackDimensions(scene, bounds, english);
+          const dimensionMargin = Math.max(.14, bounds.getSize(new THREE.Vector3()).y * .06) * 1.5;
+          frameDiagonalView(camera, bounds.clone().expandByScalar(dimensionMargin), width / (panelHeight - 100));
           renderer.render(scene, camera);
           context.drawImage(renderer.domElement, 0, index * panelHeight + 85);
           context.fillStyle = '#1d1d1f'; context.font = '600 40px Arial';

@@ -153,6 +153,15 @@ export async function listQuoteEmails() {
   return readLocalJson(path.join(directory(), 'quote-emails.json'), []);
 }
 
+export async function getQuoteEmail(id) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return null;
+  if (storageMode() === 'cloud') {
+    const rows = await (await cloud(`/rest/v1/admin_quote_emails?id=eq.${encodeURIComponent(id)}&select=record&limit=1`)).json();
+    return rows[0]?.record || null;
+  }
+  return (await listQuoteEmails()).find(item => item.id === id) || null;
+}
+
 export async function saveQuoteEmail(record) {
   if (storageMode() === 'cloud') {
     await cloud('/rest/v1/admin_quote_emails', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id:record.id, sent_at:record.sentAt, record})});
@@ -235,6 +244,7 @@ const saleProjections = {
   notifications: 'id,customerName:record->>customerName,mergedInto:record->>mergedInto,mergeArchived:record->mergeArchived',
   followUps: 'id,customerName:record->>customerName,nif:record->>nif,mergedInto:record->>mergedInto,mergeArchived:record->mergeArchived,customerNotes:record->customerNotes',
   customers: 'id,customerName:record->>customerName,nif:record->>nif,mergedInto:record->>mergedInto,mergeArchived:record->mergeArchived,updatedAt:record->>updatedAt,uploadedAt:record->>uploadedAt,customerPhone:record->>customerPhone,address:record->orderDetails->>moradaFiscal,email:record->orderDetails->>email,phone:record->orderDetails->>telefone',
+  emailHistory: 'id,customerName:record->>customerName,quoteNumber:record->>quoteNumber,emailHistory:record->emailHistory,emailSentAt:record->>emailSentAt,emailSentTo:record->>emailSentTo',
 };
 
 export async function listSales({ includeArchived = false, projection, since } = {}) {

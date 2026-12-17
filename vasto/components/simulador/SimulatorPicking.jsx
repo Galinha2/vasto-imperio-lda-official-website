@@ -19,6 +19,7 @@ import { isWorkbenchFrame, workbenchLevelPosition } from "@/lib/workbench.mjs";
 import { pickingDiscountRate } from "@/lib/picking-discount.mjs";
 import useEditableLevels from "./useEditableLevels";
 import ModuleLevelDimensions from "./ModuleLevelDimensions";
+import { exteriorDimensionModule } from "@/lib/editable-levels.mjs";
 import LevelRemovalTargets from "./LevelRemovalTargets";
 import { pickingCentralCount } from "@/lib/picking-reinforcements.mjs";
 import budget from "@/assets/orcamento.json";
@@ -177,6 +178,7 @@ function RackPreview({ activeLevels, levelsForModule, hasRemovedLevels, removeLe
 
   const levelSpacing = Math.round((height * (1 - verticalClearanceRatio)) / Math.max(1, levels - 1));
   const clearLevelSpacing = Math.max(0, levelSpacing - (reinforcedBeams ? 110 : 75));
+  const dimensionModule = exteriorDimensionModule(modules, levelsForModule, levels);
 
   return (
     <div className="site-glass min-w-0 flex-1 rounded-[30px] border border-[#e5e5e7] bg-white p-5 shadow-[0_12px_40px_rgba(0,0,0,0.05)] sm:p-7 md:p-9">
@@ -351,7 +353,7 @@ function RackPreview({ activeLevels, levelsForModule, hasRemovedLevels, removeLe
             <rect x="92" width="8" height="8" fill="url(#pickingBeamFinish)" stroke="#b9bec8" /><text x="105" y="8">{english ? "Beam" : "Viga"}</text>
             <rect x="155" width="8" height="8" fill={floorType === "Aglomerado" ? "url(#pickingWoodShelfFinish)" : "url(#pickingMetalShelfFinish)"} stroke={floorType === "Aglomerado" ? "#4a3508" : "#687580"} /><text x="168" y="8">{english ? "Shelf" : "Tampo"}</text>
           </g>
-          <ModuleLevelDimensions activeLevels={activeLevels} yForLevel={(index) => levelPosition(index)} thickness={beamHeight} x={rackRight + 20} floorY={bottom} scale={scale} format={formatMeters} english={english} />
+          <ModuleLevelDimensions activeLevels={levelsForModule(dimensionModule)} yForLevel={(index) => levelPosition(index)} thickness={beamHeight} x={rackRight + 20} floorY={bottom} scale={scale} format={formatMeters} english={english} />
           {modules.map((length, moduleIndex) => {
             const left = rackLeft + (25 + modules.slice(0, moduleIndex).reduce((sum, value) => sum + value, 0)) * scale + uprightWidth / 2;
             const right = left + length * scale - uprightWidth;
@@ -359,7 +361,7 @@ function RackPreview({ activeLevels, levelsForModule, hasRemovedLevels, removeLe
             const moduleEdited = moduleLevels.length < levels;
             const yForLevel = (index) => levelPosition(index);
             return <g key={`module-controls-${moduleIndex}`}>
-              {moduleEdited && <ModuleLevelDimensions changedOnly activeLevels={moduleLevels} yForLevel={yForLevel} thickness={beamHeight} x={right - Math.min(55, (right - left) * 0.35)} floorY={bottom} scale={scale} format={formatMeters} english={english} />}
+              {moduleEdited && moduleIndex !== dimensionModule && <ModuleLevelDimensions changedOnly activeLevels={moduleLevels} yForLevel={yForLevel} thickness={beamHeight} x={right - Math.min(55, (right - left) * 0.35)} floorY={bottom} scale={scale} format={formatMeters} english={english} />}
               <LevelRemovalTargets activeLevels={moduleLevels} yForLevel={(index) => yForLevel(index) - beamHeight / 2} left={left} right={right} removeLevel={(index) => removeLevel(index, moduleIndex)} english={english} />
             </g>;
           })}

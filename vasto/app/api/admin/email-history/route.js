@@ -14,7 +14,7 @@ export async function GET(request) {
     assertSession(request);
     const grouped = new Map();
     for (const item of await listQuoteEmails()) if (validItem(item)) grouped.set(item.id, {...item, sales: []});
-    for (const sale of await listSales({ includeArchived: true })) {
+    for (const sale of await listSales({ includeArchived: true, projection: 'emailHistory' })) {
       const history = Array.isArray(sale.emailHistory) && sale.emailHistory.length
         ? sale.emailHistory.filter(validItem)
         : sale.emailSentAt ? [{ id: `legacy-${sale.id}-${sale.emailSentAt}`, sentAt: sale.emailSentAt, to: sale.emailSentTo || "", subject: "", message: "", legacy: true }] : [];

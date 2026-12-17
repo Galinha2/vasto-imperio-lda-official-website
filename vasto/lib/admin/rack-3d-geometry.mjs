@@ -16,6 +16,7 @@ export function createRackGeometry(model,{woodTexture=null,zincTexture=null}={})
   wood:material('Tampo aglomerado',0xbda47e,.03,.86,woodTexture),
   metal:material('Tampo metálico',0xd3d7d3,.4,.38),
   shelfRib:material('Reforço integrado cinzento claro',0xe1e4e0,.4,.38),
+  frameRail:material('Travessa horizontal D',0x82919a,.52,.36),
   pallet:material('Madeira de palete',0xb99a6f,.02,.85),
   cargo:material('Carga ilustrativa',0xcbbda4,.01,.9),
   guard:material('Proteção solicitada',0xefb52c,.25,.38),
@@ -87,7 +88,25 @@ export function createRackGeometry(model,{woodTexture=null,zincTexture=null}={})
    box('Barra horizontal central do bastidor',.03,.03,model.depth-.004,x,model.height/2,0,mats.upright);
    box('Barra horizontal inferior do bastidor',.03,.03,model.depth-.004,x,.065,0,mats.upright);
   }
-  if(!light){
+  if(model.type==='picking'){
+   const {horizontalLength,diagonalDepth,horizontals,diagonals}=model.pickingFrame;
+   const sideZ=side=>side==='left'?diagonalDepth/2:-diagonalDepth/2;
+   for(const [leftY,rightY] of horizontals){
+    const a=new THREE.Vector3(x,leftY,horizontalLength/2);
+    const b=new THREE.Vector3(x,rightY,-horizontalLength/2);
+    const delta=b.clone().sub(a),center=a.clone().add(b).multiplyScalar(.5);
+    const rotation=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),delta.clone().normalize()));
+    box('Travessa horizontal D',.035,delta.length(),.035,...center.toArray(),mats.frameRail,rotation.toArray().slice(0,3));
+    bolt(x+.018,leftY,horizontalLength/2,'x');
+    bolt(x+.018,rightY,-horizontalLength/2,'x');
+   }
+   for(const member of diagonals){
+    brace(
+     new THREE.Vector3(x,member.fromY,sideZ(member.fromSide)),
+     new THREE.Vector3(x,member.toY,sideZ(member.toSide)),
+    );
+   }
+  }else if(!light){
    const lo=.12,hi=model.height-.08,segments=Math.max(1,Math.ceil((hi-lo)/.7));const step=(hi-lo)/segments;
    box('Travessa inferior',.024,.024,model.depth-.04,x,lo,0,mats.zinc);box('Travessa superior',.024,.024,model.depth-.04,x,hi,0,mats.zinc);
    for(let i=0;i<segments;i++){const a=new THREE.Vector3(x,lo+i*step,(i%2===0?-1:1)*(model.depth/2-.024));const b=new THREE.Vector3(x,lo+(i+1)*step,(i%2===0?1:-1)*(model.depth/2-.024));brace(a,b);}

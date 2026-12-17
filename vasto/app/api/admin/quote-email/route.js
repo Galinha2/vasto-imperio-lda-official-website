@@ -49,7 +49,7 @@ export async function POST(request) {
     const emailEventId = randomUUID();
     const attachmentNames = attachments.filter((attachment) => !attachment.cid).map((attachment) => attachment.filename);
     let trackingWarning = "";
-    try { await saveQuoteEmail({id:emailEventId, sentAt:new Date().toISOString(), to:email, subject, message, followUp, attachmentNames, saleIds}); }
+    try { await saveQuoteEmail({id:emailEventId, sentAt:new Date().toISOString(), to:email, subject, message, followUp, attachmentNames, saleIds, messageId:delivery.messageId || '', sentCopySaved:delivery.sentCopySaved}); }
     catch { trackingWarning = "O email foi enviado, mas não foi possível guardá-lo no histórico. Não volte a enviar por esse motivo."; }
     for (const saleId of saleIds) {
       try { sentSales.push(await markSaleEmailSent(saleId, email, { followUp, subject, message, eventId: emailEventId, attachmentNames })); }

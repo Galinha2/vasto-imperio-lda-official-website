@@ -9,6 +9,7 @@ import photoStyles from "./SimulatorProductPhoto.module.css";
 
 import useEditableLevels from "./useEditableLevels";
 import ModuleLevelDimensions from "./ModuleLevelDimensions";
+import { exteriorDimensionModule } from "@/lib/editable-levels.mjs";
 import LevelRemovalTargets from "./LevelRemovalTargets";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/components/header/LanguageContext";
@@ -167,6 +168,7 @@ function ShelfPreview({ activeLevels, levelsForModule, hasRemovedLevels, removeL
   const braceBaySet = new Set(bracedIndexes);
   const physicalLevels=lightShelfPositions(height/1000,levels,modules.map((_,index)=>braceBaySet.has(index)?bracesInBay(index,modules.length,height):0));
   const levelY = (level) => bottom-physicalLevels[level]*1000*scale+shelfHeight/2;
+  const dimensionModule = exteriorDimensionModule(modules, levelsForModule, levels);
 
   return (
     <div className="site-glass min-w-0 rounded-[30px] border border-[#e5e5e7] bg-white p-5 shadow-[0_12px_40px_rgba(0,0,0,0.05)] sm:p-7 md:p-9">
@@ -249,7 +251,7 @@ function ShelfPreview({ activeLevels, levelsForModule, hasRemovedLevels, removeL
           })}
           <text x={svgWidth - 70} y="505" textAnchor="end" fill="#ff5500" fontSize="15" fontWeight="700">{capacityLabel}</text>
           <g transform="translate(70 530)" fontSize="13" fill="#777"><rect width="9" height="9" rx="1" fill="#c5cbd0"/><text x="15" y="9">{english ? "Frame" : "Bastidor"}</text><rect x="105" width="9" height="9" rx="1" fill="#e3e6e9"/><text x="120" y="9">{english ? "Shelf" : "Tabuleiro"}</text><path d="M 220 1 L 229 9 M 220 9 L 229 1" stroke="#92999f" strokeWidth="2"/><text x="236" y="9">{english ? "Brace" : "Travamento"}</text></g>
-          <ModuleLevelDimensions activeLevels={activeLevels} yForLevel={(index) => levelY(index) + shelfHeight / 2} thickness={shelfHeight} x={right + 20} floorY={bottom} scale={scale} format={formatMeters} english={english} />
+          <ModuleLevelDimensions activeLevels={levelsForModule(dimensionModule)} yForLevel={(index) => levelY(index) + shelfHeight / 2} thickness={shelfHeight} x={right + 20} floorY={bottom} scale={scale} format={formatMeters} english={english} />
           {modules.map((length, moduleIndex) => {
             const start = modules.slice(0, moduleIndex).reduce((sum, value) => sum + value, 0);
             const moduleLeft = left + start * scale + frameWidth / 2 + 1;
@@ -258,7 +260,7 @@ function ShelfPreview({ activeLevels, levelsForModule, hasRemovedLevels, removeL
             const moduleEdited = moduleLevels.length < levels;
             const yForLevel = (index) => levelY(index) + shelfHeight / 2;
             return <g key={`module-controls-${moduleIndex}`}>
-              {moduleEdited && <ModuleLevelDimensions changedOnly activeLevels={moduleLevels} yForLevel={yForLevel} thickness={shelfHeight} x={moduleRight - Math.min(55, (moduleRight - moduleLeft) * 0.35)} floorY={bottom} scale={scale} format={formatMeters} english={english} />}
+              {moduleEdited && moduleIndex !== dimensionModule && <ModuleLevelDimensions changedOnly activeLevels={moduleLevels} yForLevel={yForLevel} thickness={shelfHeight} x={moduleRight - Math.min(55, (moduleRight - moduleLeft) * 0.35)} floorY={bottom} scale={scale} format={formatMeters} english={english} />}
               <LevelRemovalTargets activeLevels={moduleLevels} yForLevel={(index) => levelY(index)} left={moduleLeft} right={moduleRight} removeLevel={(index) => removeLevel(index, moduleIndex)} english={english} />
             </g>;
           })}

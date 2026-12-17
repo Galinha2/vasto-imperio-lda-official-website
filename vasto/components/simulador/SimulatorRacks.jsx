@@ -2,7 +2,7 @@
 import ConfigurationReview, { ConfigurationPdfDownload } from "./ConfigurationReview";
 import { configurationReference } from "@/lib/configuration-summary.mjs";
 
-import {rackBeamLevels,rackFloorFits} from '@/lib/rack-level-layout.mjs';
+import {rackBeamLevels,rackFloorFits,rackCanReserveFloor} from '@/lib/rack-level-layout.mjs';
 import RackLoadSummary from './RackLoadSummary';
 import RackPalletDrawing from './RackPalletDrawing';
 import RackUseRequirements from './RackUseRequirements';
@@ -22,6 +22,7 @@ import SimulatorOrderModal from "@/components/simulador/SimulatorOrderModal";
 import createQuoteLines from "@/components/simulador/createQuoteLines";
 import useEditableLevels from "./useEditableLevels";
 import ModuleLevelDimensions from "./ModuleLevelDimensions";
+import { exteriorDimensionModule } from "@/lib/editable-levels.mjs";
 import LevelRemovalTargets from "./LevelRemovalTargets";
 import budget from "@/assets/orcamento.json";
 
@@ -130,13 +131,13 @@ function RackPreview({ useRequirements,levelCapacity,activeLevels, levelsForModu
   const uprightWidth = 100 * scale;
   const beamHeight = Math.max(2.5, 100 * scale);
   const tabHeight = Math.max(3.5, beamHeight * 1.25);
-  const beamLevels=rackBeamLevels(height/1000,levels,rackPalletLayout(useRequirements,1)?.loadHeight||0);
+  const beamLevels=rackBeamLevels(height/1000,levels,Number(useRequirements?.loadHeight || 0)/1000);
   const beamTopForLevel=index=>bottom-beamLevels[index]*1000*scale;
   const beamBottomForLevel=index=>beamTopForLevel(index)+beamHeight;
 
   const loadTop=Math.min(0,...modules.map(length=>{const load=rackPalletLayout(useRequirements,length/1000);return load?top-load.loadHeight*1000*scale-20:0;}));
-  const hasPalletLoad=modules.some(length=>Boolean(rackPalletLayout(useRequirements,length/1000)));
-  const totalDimensionY=hasPalletLoad?Math.min(top-12,loadTop+14):top-12;
+  const totalDimensionY=top-12;
+  const dimensionModule = exteriorDimensionModule(modules, levelsForModule, levels);
   return (
     <div className="site-glass min-w-0 flex-1 rounded-[30px] border border-[#e5e5e7] bg-white p-5 shadow-[0_12px_40px_rgba(0,0,0,0.05)] sm:p-7 md:p-9">
       <div className="mb-5 flex items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#86868b]">{english ? "Preview" : "Visualização"}</p><h2 className="mt-1 text-xl font-semibold tracking-tight text-[#1d1d1f]">{english ? "Industrial pallet racking" : "Rack industrial para paletes"}</h2><p className="mt-1 text-xs text-[#86868b]">{english ? "Your configuration · 2D preview" : "A sua configuração · Pré-visualização 2D"}</p></div><span className="simulator-pill rounded-full bg-[#f5f5f7] px-3 py-1.5 text-right text-sm font-medium text-[#6e6e73]">{modules.length} {english ? "module(s)" : "módulo(s)"} · {activeLevels.length} {english ? "levels" : "níveis"} · {rowCount} {rowCount === 1 ? (english ? "row" : "fila") : (english ? "rows" : "filas")}</span></div>
@@ -237,7 +238,7 @@ function RackPreview({ useRequirements,levelCapacity,activeLevels, levelsForModu
           {useRequirements?.protection&&Array.from({length:modules.length+1},(_,index)=>{const x=rackLeft+(modules.slice(0,index).reduce((a,b)=>a+b,0)+index*100+50)*scale;return <rect key={`guard-${index}`} x={x-80*scale} y={bottom-350*scale} width={160*scale} height={350*scale} rx="1" fill="#efb52c" stroke="#bd861b" strokeWidth=".5"/>;})}
           <text x={width - 70} y="460" textAnchor="end" fill="#ff5500" fontSize="15" fontWeight="700">{capacityLabel}</text>
           <g transform="translate(70 470)" fontSize="13" fill="#777"><rect width="8" height="8" fill="#1787ff" /><text x="13" y="8">{english ? "Frame" : "Bastidor"}</text><rect x="92" width="8" height="8" fill="#FF5500" /><text x="105" y="8">{english ? "Beam" : "Viga"}</text></g>
-          <ModuleLevelDimensions activeLevels={activeLevels} yForLevel={beamBottomForLevel} thickness={beamHeight} x={rackRight + 20} floorY={bottom} scale={scale} format={formatMeters} english={english} />
+          <ModuleLevelDimensions activeLevels={levelsForModule(dimensionModule)} yForLevel={beamBottomForLevel} thickness={beamHeight} x={rackRight + 20} floorY={bottom} scale={scale} format={formatMeters} english={english} />
           {modules.map((length, moduleIndex) => {
             const left = rackLeft + (100 + moduleIndex * 100 + modules.slice(0, moduleIndex).reduce((sum, value) => sum + value, 0)) * scale;
             const right = left + length * scale;
@@ -245,12 +246,11 @@ function RackPreview({ useRequirements,levelCapacity,activeLevels, levelsForModu
             const moduleEdited = moduleLevels.length < levels;
             const yForLevel = beamBottomForLevel;
             return <g key={`module-controls-${moduleIndex}`}>
-              {moduleEdited && <ModuleLevelDimensions changedOnly activeLevels={moduleLevels} yForLevel={yForLevel} thickness={beamHeight} x={right - Math.min(55, (right - left) * 0.35)} floorY={bottom} scale={scale} format={formatMeters} english={english} />}
+              {moduleEdited && moduleIndex !== dimensionModule && <ModuleLevelDimensions changedOnly activeLevels={moduleLevels} yForLevel={yForLevel} thickness={beamHeight} x={right - Math.min(55, (right - left) * 0.35)} floorY={bottom} scale={scale} format={formatMeters} english={english} />}
               <LevelRemovalTargets activeLevels={moduleLevels} yForLevel={(index) => yForLevel(index) - beamHeight / 2} left={left} right={right} removeLevel={(index) => removeLevel(index, moduleIndex)} english={english} />
             </g>;
           })}
-          {/* Keep the upper dimension in the final SVG layer so loaded pallets
-              never paint over it. Its position also sits above the load. */}
+          {/* Keep the dimension over the frame and draw it above the load. */}
           <g aria-label={`${english ? "Total length" : "Comprimento total"} ${formatMeters(totalLength)}`} pointerEvents="none">
             <line x1={rackLeft} y1={totalDimensionY} x2={rackRight} y2={totalDimensionY} stroke="#4d6273" strokeWidth="2" />
             <line x1={rackLeft} y1={totalDimensionY - 5} x2={rackLeft} y2={totalDimensionY + 5} stroke="#4d6273" strokeWidth="2" />
@@ -281,10 +281,12 @@ export default function SimulatorRacks({ onQuoteDataChange, adminMode = false, a
   const [desiredBeamLength, setDesiredBeamLength] = useState(initialConfiguration.desiredBeamLength ?? (beamLengths[0] || 1000));
   const [height, setHeight] = useState(initialConfiguration.height ?? (4000));
   const [depth, setDepth] = useState(initialConfiguration.depth ?? (1000));
-  const { levels, setLevels, levelSlots, activeLevels, levelsForModule, hasRemovedLevels, removedKey, removeLevel, restoreLevels } = useEditableLevels(initialConfiguration.levelsState || 4);
+  const { levels, setLevels, levelSlots, activeLevels, levelsForModule, hasRemovedLevels, removedKey, removeLevel, restoreLevels } = useEditableLevels(initialConfiguration.levelsState || 3);
   const [selectedSolutionId, setSelectedSolutionId] = useState(initialConfiguration.selectedSolutionId ?? ("chosen"));
   const enteredLength = Number(desiredLength.replace(",", "."));
   const isLengthUnavailable = !Number.isFinite(enteredLength) || enteredLength <= 0 || enteredLength > 30;
+  const floorUnavailable = !rackCanReserveFloor(height/1000, levelSlots, Number(useRequirements.loadHeight || 0)/1000);
+  const isConfigurationUnavailable = isLengthUnavailable || floorUnavailable;
   const targetLength = enteredLength > 0 ? Math.min(30, enteredLength) * 1000 : 2300;
   const availableHeights = unique(frames.filter((frame) => frame.depth === depth).map((frame) => frame.height));
   const availableDepths = unique(frames.filter((frame) => frame.height === height).map((frame) => frame.depth));
@@ -359,13 +361,13 @@ export default function SimulatorRacks({ onQuoteDataChange, adminMode = false, a
       discountPercent: discountRate * 100,
       total: discountedEstimate,
       details: `Comprimento pedido por fila: ${format(enteredLength * 1000)} m · Racks para paletes · Comprimento por fila: ${format(finalLength)} m · Comprimento total: ${format(finalLength * rowCount)} m · Altura: ${format(height)} m · Profundidade: ${format(depth)} m · Níveis: ${levels} (posições de baixo para cima por módulo: ${modules.map((_, moduleIndex) => `${moduleIndex + 1}: ${levelsForModule(moduleIndex).map((index) => index + 1).join("/")}`).join("; ")} de ${levelSlots}) · Níveis por módulo: ${modules.map((_, index) => `${index + 1}: ${levelsForModule(index).length}`).join(", ")} · Linhas de estantes lado a lado: ${rowCount} · Vigas: ${beamDistribution.map(({ length, count }) => `${count} × ${format(length)} m`).join(", ")} · Carga máxima por par de vigas: ${capacityIsMinimum ? "> " : ""}${levelCapacity.toLocaleString("pt-PT")} kg${rackUseDetails(useRequirements)}`,
-      unavailable: isLengthUnavailable || !matchingFrame || modules.length === 0,
+      unavailable: isConfigurationUnavailable || !matchingFrame || modules.length === 0,
     };
     quote.reference = configurationReference(quote);
     quote.details += ` · Referência da configuração: ${quote.reference}`;
     orderQuoteRef.current = quote;
     onQuoteDataChange?.(quote);
-  }, [useRequirements, removedKey, activeLevels.join(","), levelSlots, onQuoteDataChange, matchingFrame, modules, levels, rowCount, safetyBrake, discountRate, discountedEstimate, finalLength, height, depth, beamDistribution, capacityIsMinimum, levelCapacity, isLengthUnavailable, desiredLength, sameBeamLength, desiredBeamLength, selectedSolutionId]);
+  }, [useRequirements, removedKey, activeLevels.join(","), levelSlots, onQuoteDataChange, matchingFrame, modules, levels, rowCount, safetyBrake, discountRate, discountedEstimate, finalLength, height, depth, beamDistribution, capacityIsMinimum, levelCapacity, isConfigurationUnavailable, desiredLength, sameBeamLength, desiredBeamLength, selectedSolutionId]);
 
   function handleHeightChange(nextHeight) {
     const validDepths = unique(frames.filter((frame) => frame.height === nextHeight).map((frame) => frame.depth));
@@ -422,6 +424,7 @@ export default function SimulatorRacks({ onQuoteDataChange, adminMode = false, a
             <SimulatorConfigurationOptions rowCount={rowCount} onRowCountChange={setRowCount} sameBeamLength={sameBeamLength} onSameBeamLengthChange={setSameBeamLength} desiredBeamLength={desiredBeamLength} onDesiredBeamLengthChange={setDesiredBeamLength} sameLengthToggleLabel={english ? "Beams of the same length" : "Vigas do mesmo comprimento"} sameLengthSelectLabel={english ? "Available beam length (m)" : "Medida disponível das vigas (m)"} sameLengthOptions={beamLengths} sameLengthFormat={formatMeters} automaticLengthMessage={english ? "When this option is off, beams of different lengths can be combined to get close to the requested length." : "Com esta opção desligada, o cálculo pode combinar vigas de diferentes comprimentos para aproximar o comprimento pedido."} />
           </div>
           <RackUseRequirements value={useRequirements} onChange={setUseRequirements} english={english}/>
+          {floorUnavailable && <p role="alert" className="mt-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-800">{english ? "The selected frame and number of levels cannot reserve space for a loaded floor pallet. Increase the frame height, reduce the number of levels or reduce the load height." : "Não há espaço para a palete com carga no chão com esta altura e número de níveis. Aumente a altura do bastidor, reduza os níveis ou a altura da carga."}</p>}
           <div className="mt-7 border-t border-[#e5e5e7] pt-6">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#86868b]">{english ? "Price estimate" : "Estimativa de preço"}</p>
             <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1"><p className="text-4xl font-semibold tracking-[-0.04em] text-(--orange)">{isLengthUnavailable ? (english ? "Unavailable" : "Indisponível") : formatPrice(discountedEstimate)}</p>{!isLengthUnavailable && <span className="text-sm font-medium text-[#86868b]">{english ? "+ VAT" : "+ IVA"}</span>}</div>
@@ -438,18 +441,18 @@ export default function SimulatorRacks({ onQuoteDataChange, adminMode = false, a
               <p className="col-span-2"><span className="block text-xs text-[#86868b]">{english ? "Beams by length" : "Vigas por medida"}</span><strong className="mt-0.5 block font-semibold text-[#1d1d1f]">{beamDistribution.map(({ length, count }) => `${count} × ${formatMeters(length)}`).join(" · ")}</strong></p>
               <p className="col-span-2 border-t border-[#e5e5e7] pt-2 text-[#6e6e73]">{english ? "Maximum load per beam pair" : "Carga máxima por par de vigas"} <strong className="font-semibold text-(--orange)">{capacityIsMinimum ? "> " : ""}{levelCapacity.toLocaleString(english ? "en-IE" : "pt-PT")} kg</strong></p>
             </div>}
-            {!isLengthUnavailable && <ConfigurationReview requested={desiredLength} effective={finalLength} rows={rowCount} total={discountedEstimate} quoteRef={orderQuoteRef} drawingRef={drawingRef} english={english} />}
-            <AddToSimulatorCart quoteRef={orderQuoteRef} drawingRef={drawingRef} label="Racks" english={english} onOrder={!adminMode ? () => setOrderOpen(true) : undefined} disabled={isLengthUnavailable} />
-            {!isLengthUnavailable && <ConfigurationPdfDownload quoteRef={orderQuoteRef} drawingRef={drawingRef} english={english} />}
+            {!isConfigurationUnavailable && <ConfigurationReview requested={desiredLength} effective={finalLength} rows={rowCount} total={discountedEstimate} quoteRef={orderQuoteRef} drawingRef={drawingRef} english={english} />}
+            <AddToSimulatorCart quoteRef={orderQuoteRef} drawingRef={drawingRef} label="Racks" english={english} onOrder={!adminMode ? () => setOrderOpen(true) : undefined} disabled={isConfigurationUnavailable} />
+            {!isConfigurationUnavailable && <ConfigurationPdfDownload quoteRef={orderQuoteRef} drawingRef={drawingRef} english={english} />}
             <div className={`mt-5 grid gap-3 ${adminMode ? "grid-cols-1" : "grid-cols-[1fr_auto]"}`}><button type="button" onClick={reset} className="cursor-pointer simulator-pill rounded-full border border-[#d2d2d7] bg-white px-4 py-3 text-sm font-semibold text-[#1d1d1f] transition hover:bg-[#f5f5f7]">{adminMode ? (english ? "Reset configuration" : "Repor configuração") : (english ? "Reset" : "Recomeçar")}</button></div>
           </div>
           <p className="mt-4 text-xs leading-relaxed text-[#86868b]">{english ? "VAT is added at the applicable rate. Delivery is not included. Configuration is subject to technical validation." : "Ao valor acresce IVA à taxa legal. Transporte não incluído. Configuração sujeita a validação técnica."}</p>
           {!matchingFrame && <p className="mt-3 rounded-[30px] bg-amber-50 p-3 text-sm text-amber-800">{english ? "No frame with this height and depth combination is available in catalogue ref. 2." : "Não existe um bastidor com esta combinação de altura e profundidade no catálogo ref. 2."}</p>}
         </div>
         <div className="order-1 min-w-0 space-y-4 lg:order-2">
-          <AdminRack3D useRequirements={useRequirements} loadCapacity={levelCapacity} rowCount={rowCount} capacityLabel={`${english ? "Maximum load per beam pair" : "Carga máxima por par de vigas"}: ${levelCapacity.toLocaleString(english ? "en-IE" : "pt-PT")} kg`} solutions={solutions} selectedSolutionId={selectedSolutionId} onSelectSolution={setSelectedSolutionId} english={english} unavailable={isLengthUnavailable} type="racks" modules={modules} height={height} depth={depth} slots={levelSlots} levelsByModule={modules.map((_,index)=>levelsForModule(index))} finalLength={finalLength}>
-          {isLengthUnavailable
-            ? <div className="site-glass rounded-[30px] border border-[#e5e5e7] bg-white p-7 shadow-[0_12px_40px_rgba(0,0,0,0.05)]"><h2 className="text-xl font-semibold tracking-tight text-[#1d1d1f]">{english ? "Industrial pallet racking" : "Rack industrial para paletes"}</h2><p className="mt-1 text-xs text-[#86868b]">{english ? "Your configuration · 2D preview" : "A sua configuração · Pré-visualização 2D"}</p><p className="mt-4 rounded-[30px] bg-red-50 p-4 text-sm text-red-700">{english ? "Enter a length greater than 0 and up to 30.00 m." : "Introduza um comprimento superior a 0 e até 30,00 m."}</p></div>
+          <AdminRack3D useRequirements={useRequirements} loadCapacity={levelCapacity} rowCount={rowCount} capacityLabel={`${english ? "Maximum load per beam pair" : "Carga máxima por par de vigas"}: ${levelCapacity.toLocaleString(english ? "en-IE" : "pt-PT")} kg`} solutions={solutions} selectedSolutionId={selectedSolutionId} onSelectSolution={setSelectedSolutionId} english={english} unavailable={isConfigurationUnavailable} type="racks" modules={modules} height={height} depth={depth} slots={levelSlots} levelsByModule={modules.map((_,index)=>levelsForModule(index))} finalLength={finalLength}>
+          {isConfigurationUnavailable
+            ? <div className="site-glass rounded-[30px] border border-[#e5e5e7] bg-white p-7 shadow-[0_12px_40px_rgba(0,0,0,0.05)]"><h2 className="text-xl font-semibold tracking-tight text-[#1d1d1f]">{english ? "Industrial pallet racking" : "Rack industrial para paletes"}</h2><p className="mt-1 text-xs text-[#86868b]">{english ? "Your configuration · 2D preview" : "A sua configuração · Pré-visualização 2D"}</p><p className="mt-4 rounded-[30px] bg-red-50 p-4 text-sm text-red-700">{floorUnavailable ? (english ? "Adjust the frame height, levels or load to reserve space for a floor pallet." : "Ajuste a altura do bastidor, os níveis ou a carga para reservar espaço para uma palete no chão.") : (english ? "Enter a length greater than 0 and up to 30.00 m." : "Introduza um comprimento superior a 0 e até 30,00 m.")}</p></div>
             : <RackPreview useRequirements={useRequirements} levelCapacity={levelCapacity} modules={modules} height={height} depth={depth} levels={levelSlots} activeLevels={activeLevels} levelsForModule={levelsForModule} hasRemovedLevels={hasRemovedLevels} removeLevel={removeLevel} restoreLevels={restoreLevels} rowCount={rowCount} capacityLabel={`${english ? "Maximum load per beam pair" : "Carga máxima por par de vigas"}: ${capacityIsMinimum ? "> " : ""}${levelCapacity.toLocaleString(english ? "en-IE" : "pt-PT")} kg`} solutions={solutions} selectedSolutionId={selectedSolutionId} onSelectSolution={setSelectedSolutionId} english={english} />}
           </AdminRack3D>
           {adminMode && <SimulatorProductPhoto type="racks" english={english}/>}

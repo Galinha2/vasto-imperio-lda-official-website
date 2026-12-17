@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { remainingLevels, editLevels, levelClearance } from "../lib/editable-levels.mjs";
+import { remainingLevels, editLevels, levelClearance, exteriorDimensionModule } from "../lib/editable-levels.mjs";
+test("outside dimensions use a real module after removing levels", () => {
+  assert.equal(exteriorDimensionModule([1000], () => [0, 2, 4], 5), 0);
+  assert.equal(exteriorDimensionModule([1000, 1000], index => index === 0 ? [0, 1, 2, 3, 4] : [0, 2, 4], 5), 0);
+  assert.equal(exteriorDimensionModule([1000, 1000], index => index === 0 ? [0, 2, 4] : [1, 4], 5), 1);
+});
 test("removing a middle level preserves the others and doubles the height interval", () => {
   const state = editLevels({ slots:4, removed:[] }, { type:"remove", index:1 });
   assert.deepEqual(remainingLevels(state), [0,2,3]);

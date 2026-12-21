@@ -35,7 +35,7 @@ export async function PATCH(request) {
       return NextResponse.json({ error: "Dados de comissão inválidos." }, { status: 400, headers: { "Cache-Control": "no-store" } });
     }
     if (Object.hasOwn(updates, "year") || Object.hasOwn(updates, "month")) {
-      await updateMonthlyCommission(updates.year, updates.month, updates.paid, updates.commissionRate);
+      await updateMonthlyCommission(updates.year, updates.month, updates.paid, updates.commissionRate, updates.paidAmount);
     } else if (Object.hasOwn(updates, "commissionRate")) {
       await updateCommissionRate(updates.commissionRate);
     } else {

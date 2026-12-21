@@ -16,3 +16,11 @@ test('drafts and unselected alternatives do not block a completed month',()=>{
  assert.equal(isMonthComplete([done,{status:'em_preparacao'},{status:'confirmada',quoteNotSelected:true}],{paid:true}),true);
  assert.equal(isMonthComplete([{...done,quoteNotSelected:true}],{paid:true}),false);
 });
+
+test('partial commission receipts prevent completion until the current commission is covered', () => {
+ const sales = [{...done, subtotal: 1000}];
+ assert.equal(isMonthComplete(sales, {paid: false, paidAmount: 50}), false);
+ assert.equal(isMonthComplete(sales, {paid: false, paidAmount: 150}), true);
+ assert.equal(isMonthComplete(sales, {paid: true, paidAmount: 150}, 20), false);
+ assert.equal(isMonthComplete(sales, {paid: true, paidAmount: 150, commissionRate: 10}), true);
+});

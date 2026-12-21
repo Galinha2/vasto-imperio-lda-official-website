@@ -291,7 +291,18 @@ test("commission rate and monthly payment persist in local storage", async () =>
   assert.equal(saved.payments["2026-09"].commissionRate, 7.5);
   assert.match(saved.payments["2026-09"].paidAt, /^\d{4}-\d{2}-\d{2}$/);
   await updateMonthlyCommission(2026, 9, false);
-  assert.deepEqual((await getCommissionData()).payments["2026-09"], { paid: false, paidAt: null, commissionRate: 7.5 });
+  assert.deepEqual((await getCommissionData()).payments["2026-09"], { paid: false, paidAt: null, paidAmount: null, commissionRate: 7.5 });
+  await updateMonthlyCommission(2026, 9, false, undefined, 125.50);
+  assert.equal((await getCommissionData()).payments["2026-09"].paidAmount, 125.5);
+  await updateMonthlyCommission(2026, 9, undefined, 8);
+  assert.equal((await getCommissionData()).payments["2026-09"].paidAmount, 125.5);
+  await updateMonthlyCommission(2026, 9, true, undefined, 250);
+  assert.equal((await getCommissionData()).payments["2026-09"].paid, true);
+  await updateMonthlyCommission(2026, 9, false, undefined, 0);
+  assert.equal((await getCommissionData()).payments["2026-09"].paidAmount, 0);
+  for (const invalid of [-1, NaN, Infinity, "100", null, 1.001, 10000000000]) {
+    await assert.rejects(updateMonthlyCommission(2026, 9, undefined, undefined, invalid), { status: 400 });
+  }
   await assert.rejects(updateCommissionRate(101), { status: 400 });
   await assert.rejects(updateMonthlyCommission(2026, 13, true), { status: 400 });
   await assert.rejects(updateMonthlyCommission(2026, 9, undefined, 100.1), { status: 400 });
@@ -333,6 +344,12 @@ test("commission settings and paid months use the protected Supabase tables", as
     assert.equal(saved.payments["2026-10"].paid, false);
     assert.equal(saved.payments["2026-10"].commissionRate, 5);
     assert.equal(saved.payments["2026-10"].paidAt, null);
+    await updateMonthlyCommission(2026, 10, false, undefined, 75.25);
+    await updateMonthlyCommission(2026, 10, undefined, 10);
+    assert.equal((await getCommissionData()).payments["2026-10"].paidAmount, 75.25);
+    assert.equal((await getCommissionData()).payments["2026-10"].paid, false);
+    await updateMonthlyCommission(2026, 10, true, undefined, 150);
+    assert.equal((await getCommissionData()).payments["2026-10"].paidAmount, 150);
   } finally {
     globalThis.fetch = realFetch;
     delete process.env.SUPABASE_URL;
@@ -447,8 +464,8 @@ test("public simulator orders keep separate 2D and 3D images and their order det
 
   const parsed = await parseSalePdf(pdf, "encomenda-simulador.pdf");
   const sale = await getSale(parsed.id);
-  assert.equal(sale.status, "confirmada");
-  assert.equal(sale.saleDate, "2026-10-13");
+  assert.equal(sale.status, "em_preparacao");
+  assert.equal(sale.saleDate, undefined);
   assert.deepEqual(sale.orderDetails, orderDetails);
   assert.equal(sale.entryOrigin, "cliente");
   assert.equal(sale.images.length, 2);

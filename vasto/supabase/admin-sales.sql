@@ -61,6 +61,9 @@ create table if not exists public.admin_monthly_commissions (
 alter table public.admin_monthly_commissions
   add column if not exists commission_rate numeric(5, 2) check (commission_rate >= 0 and commission_rate <= 100);
 
+alter table public.admin_monthly_commissions
+  add column if not exists paid_amount numeric(12, 2) check (paid_amount >= 0);
+
 alter table public.admin_commission_settings enable row level security;
 alter table public.admin_monthly_commissions enable row level security;
 revoke all on public.admin_commission_settings, public.admin_monthly_commissions from anon, authenticated;

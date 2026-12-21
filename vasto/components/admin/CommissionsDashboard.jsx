@@ -1,4 +1,5 @@
 "use client";
+import { commissionBalance } from "@/lib/admin/commission-balance.mjs";
 import { salePeriodDate as saleDate } from "@/lib/admin/sale-period.mjs";
 
 import { IoArrowUpOutline, IoTimeOutline } from "react-icons/io5";
@@ -30,6 +31,7 @@ export default function CommissionsDashboard() {
   const [year, setYear] = useState(currentYear);
   const [commissionInput, setCommissionInput] = useState("15");
   const [monthlyRateInputs, setMonthlyRateInputs] = useState({});
+  const [paidInputs, setPaidInputs] = useState({});
   const [loading, setLoading] = useState(true);
   const [savingRate, setSavingRate] = useState(false);
   const [savingMonth, setSavingMonth] = useState("");
@@ -76,14 +78,15 @@ export default function CommissionsDashboard() {
       subtotal,
       commissionRate,
       commission: Math.round(subtotal * commissionRate) / 100,
+      ...commissionBalance(Math.round(subtotal * commissionRate) / 100, payment),
       payment,
     };
   });
   const annualSales = sum(confirmed);
   const totalCommission = Math.round(monthly.reduce((total, item) => total + Math.round(item.commission * 100), 0)) / 100;
-  const paidCommission = Math.round(monthly.reduce((total, item) => total + (item.payment.paid ? Math.round(item.commission * 100) : 0), 0)) / 100;
-  const outstandingCommission = Math.max(0, Math.round((totalCommission - paidCommission) * 100) / 100);
-  const paidMonths = monthly.filter((item) => item.payment.paid).length;
+  const paidCommission = Math.round(monthly.reduce((total, item) => total + Math.round(item.received * 100), 0)) / 100;
+  const outstandingCommission = monthly.reduce((total, item) => total + Math.round(item.remaining * 100), 0) / 100;
+  const paidMonths = monthly.filter((item) => item.settled).length;
   const maxCommission = Math.max(...monthly.map((item) => item.commission), 1);
   const rateNumber = Number(commissionInput.replace(",", "."));
 
@@ -128,8 +131,9 @@ export default function CommissionsDashboard() {
     setError("");
     setNotice("");
     try {
-      await updateCommission({ year: Number(year), month: item.month, paid: !item.payment.paid });
-      setNotice(`${item.label} ${!item.payment.paid ? "assinalado como pago" : "reaberto como por pagar"}.`);
+      await updateCommission({ year: Number(year), month: item.month, paid: !item.settled, paidAmount: item.settled ? 0 : item.commission });
+      setPaidInputs((current) => { const next = { ...current }; delete next[item.key]; return next; });
+      setNotice(`${item.label} ${!item.settled ? "assinalado como pago" : "reaberto como por pagar"}.`);
     } catch (failure) {
       if (failure.unauthorized) {
         router.replace("/admin/login");
@@ -139,6 +143,27 @@ export default function CommissionsDashboard() {
     } finally {
       setSavingMonth("");
     }
+  }
+
+  async function savePaidAmount(item) {
+    if (savingMonth || paidInputs[item.key] === undefined) return;
+    const input = paidInputs[item.key];
+    const amount = Number(String(input).replace(",", "."));
+    if (!String(input).trim() || !Number.isFinite(amount) || amount < 0 || amount > 9999999999.99 || Math.abs(amount * 100 - Math.round(amount * 100)) > 0.0001) {
+      setError("Indique um valor já recebido válido, com até duas casas decimais.");
+      return;
+    }
+    setSavingMonth(item.key);
+    setError("");
+    setNotice("");
+    try {
+      await updateCommission({ year: Number(year), month: item.month, paidAmount: amount, paid: item.commission > 0 && amount >= item.commission });
+      setPaidInputs((current) => { const next = { ...current }; delete next[item.key]; return next; });
+      setNotice(`Valor já recebido de ${item.label} guardado.`);
+    } catch (failure) {
+      if (failure.unauthorized) { router.replace("/admin/login"); router.refresh(); }
+      setError(failure.message);
+    } finally { setSavingMonth(""); }
   }
 
   async function saveMonthlyRate(item) {
@@ -204,7 +229,7 @@ export default function CommissionsDashboard() {
           <MetricCard label="Vendas confirmadas · sem IVA" value={loading ? "—" : currency.format(annualSales)} detail={`${confirmed.length} encomendas em ${year}`} icon={<IoArrowUpOutline />} dark tone="blue" />
           <MetricCard label="Comissão estimada" value={loading ? "—" : currency.format(totalCommission)} detail="A percentagem pode variar por mês" icon={<IoWalletOutline />} tone="orange" />
           <MetricCard label="Já recebido" value={loading ? "—" : currency.format(paidCommission)} detail={`${paidMonths} de 12 meses assinalados como pagos`} icon={<IoCheckmarkOutline />} dark tone="green" />
-          <MetricCard label="Por receber" value={loading ? "—" : currency.format(outstandingCommission)} detail="Comissão ainda não assinalada como paga" icon={<IoTimeOutline />} tone="orange" />
+          <MetricCard label="Por receber" value={loading ? "—" : currency.format(outstandingCommission)} detail="Saldo após os pagamentos totais e parciais" icon={<IoTimeOutline />} tone="orange" />
         </section>
 
         <section aria-labelledby="commission-chart-heading" className="admin-surface mt-6 rounded-[28px] border border-[#e8e8ed] bg-white p-5 shadow-sm sm:p-7">
@@ -238,9 +263,9 @@ export default function CommissionsDashboard() {
               <div key={item.key} className="group flex h-36 min-w-0 flex-col items-center justify-end gap-2">
                 <span className="w-full truncate text-center text-[9px] font-medium tabular-nums text-[#86868b]" title={`${currency.format(item.commission)} · ${item.commissionRate}%`}>{loading ? "—" : currency.format(item.commission)}</span>
                 <div className="flex h-24 w-full items-end overflow-hidden rounded-t-lg bg-[#f5f7fa]">
-                  <span className={`block w-full rounded-t-lg transition-colors ${item.payment.paid ? "bg-emerald-400 group-hover:bg-emerald-500" : "bg-sky-300 group-hover:bg-sky-500"}`} style={{ height: `${Math.max(3, item.commission / maxCommission * 96)}px` }} />
+                  <span className={`block w-full rounded-t-lg transition-colors ${item.settled ? "bg-emerald-400 group-hover:bg-emerald-500" : "bg-sky-300 group-hover:bg-sky-500"}`} style={{ height: `${Math.max(3, item.commission / maxCommission * 96)}px` }} />
                 </div>
-                <span className={`text-[9px] sm:text-[10px] ${item.payment.paid ? "font-semibold text-emerald-700" : "text-[#86868b]"}`}>{item.label.slice(0, 3)}</span>
+                <span className={`text-[9px] sm:text-[10px] ${item.settled ? "font-semibold text-emerald-700" : "text-[#86868b]"}`}>{item.label.slice(0, 3)}</span>
               </div>
             ))}
           </div>
@@ -254,18 +279,20 @@ export default function CommissionsDashboard() {
           <div className="flex flex-col gap-3 border-b border-[#f0f0f2] p-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
             <div>
               <h2 id="commission-table-heading" className="text-base font-semibold tracking-tight text-[#1d1d1f]">Resumo mensal</h2>
-              <p className="mt-1 text-xs text-[#86868b]">Defina uma percentagem diferente em cada mês; a taxa predefinida aplica-se aos restantes.</p>
+              <p className="mt-1 text-xs text-[#86868b]">Defina a taxa e o total já recebido em cada mês, incluindo pagamentos parciais.</p>
             </div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f5f5f7] px-3 py-1.5 text-[11px] font-medium text-[#6e6e73]"><IoCloudDoneOutline className="text-sm" /> Acompanhamento ativo</span>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-left text-sm">
+            <table className="w-full min-w-[1100px] text-left text-sm">
               <thead className="bg-[#fbfbfd] text-[10px] font-semibold uppercase tracking-[0.1em] text-[#86868b]">
                 <tr>
                   <th className="px-5 py-3 sm:px-7">Mês</th>
                   <th className="px-5 py-3 text-right sm:px-7">Vendas sem IVA</th>
                   <th className="px-5 py-3 text-right sm:px-7">Taxa</th>
                   <th className="px-5 py-3 text-right sm:px-7">Comissão</th>
+                  <th className="px-5 py-3 text-right sm:px-7">Já recebido</th>
+                  <th className="px-5 py-3 text-right sm:px-7">Por receber</th>
                   <th className="px-5 py-3 sm:px-7">Estado</th>
                   <th className="px-5 py-3 text-right sm:px-7">Ação</th>
                 </tr>
@@ -299,19 +326,32 @@ export default function CommissionsDashboard() {
                       </label>
                     </td>
                     <td className="px-5 py-3.5 text-right font-semibold tabular-nums text-[#1d1d1f]">{loading ? "—" : currency.format(item.commission)}</td>
+                    <td className="px-5 py-3.5 text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <input type="number" min="0" step="0.01" inputMode="decimal" aria-label={`Total já recebido de ${item.label}`}
+                          value={paidInputs[item.key] ?? item.received}
+                          onChange={(event) => setPaidInputs((current) => ({ ...current, [item.key]: event.target.value }))}
+                          onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); savePaidAmount(item); } }}
+                          disabled={loading || Boolean(savingMonth)}
+                          className="h-9 w-28 rounded-full border border-[#e5e5e7] bg-white px-3 text-right tabular-nums outline-none focus:border-sky-500" />
+                        <button type="button" onClick={() => savePaidAmount(item)} disabled={loading || Boolean(savingMonth) || paidInputs[item.key] === undefined}
+                          className="cursor-pointer text-xs font-semibold text-sky-700 disabled:opacity-40">Guardar</button>
+                      </div>
+                    </td>
+                    <td className="px-5 py-3.5 text-right tabular-nums">{loading ? "—" : currency.format(item.remaining)}</td>
                     <td className="px-5 py-3.5">
-                      {item.payment.paid
+                      {item.settled
                         ? <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-800 ring-1 ring-emerald-100"><IoCheckmarkOutline />Pago{item.payment.paidAt ? ` · ${item.payment.paidAt}` : ""}</span>
-                        : <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800 ring-1 ring-amber-100">Por receber</span>}
+                        : <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800 ring-1 ring-amber-100">{item.received > 0 ? "Parcialmente pago" : "Por receber"}</span>}
                     </td>
                     <td className="px-5 py-3.5 text-right sm:px-7">
                       <button
                         type="button"
-                        disabled={loading || Boolean(savingMonth) || (item.commission <= 0 && !item.payment.paid)}
+                        disabled={loading || Boolean(savingMonth) || (item.commission <= 0 && !item.settled)}
                         onClick={() => togglePaid(item)}
-                        className={`inline-flex min-w-28 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 py-2 text-[11px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600/30 disabled:cursor-wait disabled:opacity-50 ${item.payment.paid ? "border border-[#e5e5e7] bg-white text-[#6e6e73] hover:bg-[#f5f5f7]" : "bg-[#1d1d1f] text-white hover:bg-[#3a3a3c]"}`}
+                        className={`inline-flex min-w-28 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 py-2 text-[11px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600/30 disabled:cursor-wait disabled:opacity-50 ${item.settled ? "border border-[#e5e5e7] bg-white text-[#6e6e73] hover:bg-[#f5f5f7]" : "bg-[#1d1d1f] text-white hover:bg-[#3a3a3c]"}`}
                       >
-                        {savingMonth === item.key ? "A guardar…" : item.payment.paid ? "Reabrir mês" : "Assinalar pago"}
+                        {savingMonth === item.key ? "A guardar…" : item.settled ? "Reabrir mês" : "Assinalar pago"}
                       </button>
                     </td>
                   </tr>
@@ -321,8 +361,11 @@ export default function CommissionsDashboard() {
                 <tr>
                   <th scope="row" className="px-5 py-4 text-sm font-semibold text-[#1d1d1f] sm:px-7">Total · {year}</th>
                   <td className="px-5 py-4 text-right text-sm font-semibold tabular-nums text-[#1d1d1f]">{loading ? "—" : currency.format(annualSales)}</td>
+                  <td className="px-5 py-4" />
                   <td className="px-5 py-4 text-right text-sm font-bold tabular-nums text-sky-800">{loading ? "—" : currency.format(totalCommission)}</td>
-                  <td colSpan="3" className="px-5 py-4 text-right text-xs font-medium text-[#6e6e73]">{paidMonths} / 12 meses pagos</td>
+                  <td className="px-5 py-4 text-right tabular-nums">{loading ? "—" : currency.format(paidCommission)}</td>
+                  <td className="px-5 py-4 text-right tabular-nums">{loading ? "—" : currency.format(outstandingCommission)}</td>
+                  <td colSpan="2" className="px-5 py-4 text-right text-xs font-medium text-[#6e6e73]">{paidMonths} / 12 meses pagos</td>
                 </tr>
               </tfoot>
             </table>

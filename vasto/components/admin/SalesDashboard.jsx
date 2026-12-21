@@ -1,4 +1,5 @@
 "use client";
+import { commissionBalance } from "@/lib/admin/commission-balance.mjs";
 import { salePeriodDate as periodDate } from "@/lib/admin/sale-period.mjs";
 
 import { isMonthComplete } from "@/lib/admin/month-completion.mjs";
@@ -55,7 +56,7 @@ const sum = (records, field = "subtotal") => records.reduce((value, sale) => val
 const quoteStatus = (sale) => sale.quoteNotSelected ? "nao_selecionado" : sale.status;
 const quoteStatuses = [
   { value: "nao_selecionado", label: "Não selecionado", color: "bg-slate-100 text-slate-500" },
-  { value: "em_preparacao", label: "A aguardar resposta", color: "bg-amber-50 text-amber-700" },
+  { value: "em_preparacao", label: "Aguarda confirmação", color: "bg-amber-50 text-amber-700" },
   { value: "confirmada", label: "Confirmado pelo cliente", color: "bg-sky-50 text-sky-700" },
 ];
 const paymentStatuses = [
@@ -552,13 +553,14 @@ export default function SalesDashboard() {
   const yearSales = sales.filter((sale) => sale.status !== "em_preparacao" && periodDate(sale).startsWith(year));
   const monthly = months.map((_, index) => {
     const monthSales = yearSales.filter((sale) => periodDate(sale).slice(5, 7) === String(index + 1).padStart(2, "0"));
-    return { subtotal: sum(monthSales), total: sum(monthSales, "total"), complete: !loading && isMonthComplete(monthSales, commissionData?.payments?.[`${year}-${String(index + 1).padStart(2, "0")}`]) };
+    return { subtotal: sum(monthSales), total: sum(monthSales, "total"), complete: !loading && isMonthComplete(monthSales, commissionData?.payments?.[`${year}-${String(index + 1).padStart(2, "0")}`], commissionData?.commissionRate) };
   });
   const averageConfirmed = confirmed.length ? sum(confirmed) / confirmed.length : 0;
   const conversionRate = period.length ? Math.round((confirmed.length / period.length) * 100) : 0;
   const resolvedCount = confirmed.filter(isResolved).length;
   const resolvedRate = period.length ? Math.round((resolvedCount / period.length) * 100) : 0;
   const commissionRows = [];
+  const commissionBalances = [];
   if (commissionData) {
     const salesByMonth = new Map();
     confirmed.forEach((sale) => {
@@ -569,18 +571,21 @@ export default function SalesDashboard() {
       const payment = commissionData.payments?.[key];
       const rate = payment?.commissionRate ?? commissionData.commissionRate;
       const totalCents = Math.round(monthlySales.reduce((amount, sale) => amount + Math.round(sale.subtotal * 100), 0) * rate / 100);
+      const balance = commissionBalance(totalCents / 100, payment);
+      commissionBalances.push(balance);
+      const remainingCents = Math.round(balance.remaining * 100);
       let assignedCents = 0;
       monthlySales.forEach((sale, index) => {
         const cents = index === monthlySales.length - 1
-          ? totalCents - assignedCents
-          : Math.round(Math.round(sale.subtotal * 100) * rate / 100);
+          ? remainingCents - assignedCents
+          : Math.min(Math.max(0, remainingCents - assignedCents), totalCents > 0 ? Math.round(Math.round(sale.subtotal * 100) * rate / 100 / totalCents * remainingCents) : 0);
         assignedCents += cents;
-        commissionRows.push({ sale, key, rate, cents, paid: Boolean(payment?.paid) });
+        commissionRows.push({ sale, key, rate, cents, paid: balance.remaining === 0 });
       });
     }
   }
-  const paidCommission = commissionRows.filter((item) => item.paid).reduce((amount, item) => amount + item.cents, 0) / 100;
-  const outstandingCommission = commissionRows.filter((item) => !item.paid).reduce((amount, item) => amount + item.cents, 0) / 100;
+  const paidCommission = commissionBalances.reduce((amount, item) => amount + Math.round(item.received * 100), 0) / 100;
+  const outstandingCommission = commissionBalances.reduce((amount, item) => amount + Math.round(item.remaining * 100), 0) / 100;
   const unresolvedSales = sales
     .filter((sale) => !sale.quoteNotSelected && !isResolved(sale) && isSaleInactive(sale))
     .sort((a, b) => lastSaleActivity(a) - lastSaleActivity(b));
@@ -600,7 +605,7 @@ export default function SalesDashboard() {
       onChange: setStatus,
       options: [
         { value: "all", label: "Todos" },
-        { value: "em_preparacao", label: "A aguardar resposta" },
+        { value: "em_preparacao", label: "Aguarda confirmação" },
                     { value: "nao_selecionado", label: "Não selecionado" },
         { value: "confirmada", label: "Confirmado" },
       ],
@@ -680,7 +685,7 @@ export default function SalesDashboard() {
     },
     commissions: {
       title: "Comissões por receber",
-      description: `Estimativa de comissões não assinaladas como pagas, calculada pelas taxas definidas para cada mês em ${periodLabel}.`,
+      description: `Saldo das comissões após os pagamentos recebidos em ${periodLabel}. Os pagamentos parciais de cada mês são distribuídos proporcionalmente pelas encomendas nesta estimativa.`,
       rows: salesDetailRows(commissionRows.filter((item) => !item.paid).map(({ sale, rate, cents }) => ({
         ...sale,
         commissionBase: sale.subtotal,
@@ -694,7 +699,7 @@ export default function SalesDashboard() {
       empty: "Não há comissões por receber neste período.",
     },
     preparing: {
-      title: "Orçamentos a aguardar resposta",
+      title: "Orçamentos a aguardar confirmação",
       description: `Documentos pendentes e respetivos valores em ${periodLabel}.`,
       rows: salesDetailRows(preparing),
       metric: currency.format(sum(preparing)),
@@ -865,7 +870,7 @@ export default function SalesDashboard() {
             {[
               { id: "confirmed", label: "Encomendas confirmadas", value: currency.format(sum(confirmed)), detail: "Valor confirmado · sem IVA", icon: <IoArrowUpOutline />, color: "bg-teal-50 text-teal-700 ring-teal-100" },
               { id: "commissions", label: "Comissões por receber", value: commissionData ? currency.format(outstandingCommission) : "—", detail: commissionData ? `Já recebidas: ${currency.format(paidCommission)} · ${periodLabel}` : "Resumo de comissões indisponível", icon: <IoWalletOutline />, color: "bg-amber-50 text-amber-700 ring-amber-100" },
-              { id: "preparing", label: "A aguardar resposta", value: currency.format(sum(preparing)), detail: `${preparing.length} ${preparing.length === 1 ? "orçamento · sem IVA" : "orçamentos · sem IVA"}`, icon: <IoTimeOutline />, color: "bg-slate-50 text-slate-600 ring-slate-200" },
+              { id: "preparing", label: "Aguarda confirmação", value: currency.format(sum(preparing)), detail: `${preparing.length} ${preparing.length === 1 ? "orçamento · sem IVA" : "orçamentos · sem IVA"}`, icon: <IoTimeOutline />, color: "bg-slate-50 text-slate-600 ring-slate-200" },
               { id: "documents", label: "Documentos", value: String(period.length).padStart(2, "0"), detail: "Registados neste período", icon: <IoDocumentTextOutline />, color: "bg-violet-50 text-violet-600 ring-violet-100" },
             ].map((card, index) => (
               <MetricCard key={card.id} label={card.label} value={loading ? "—" : card.value}
@@ -943,7 +948,7 @@ export default function SalesDashboard() {
                   label="Filtrar estado do orçamento"
                   options={[
                     { value: "all", label: "Todos os orçamentos" },
-                    { value: "em_preparacao", label: "A aguardar resposta" },
+                    { value: "em_preparacao", label: "Aguarda confirmação" },
                     { value: "nao_selecionado", label: "Não selecionado" },
                     { value: "confirmada", label: "Confirmado pelo cliente" },
                   ]}

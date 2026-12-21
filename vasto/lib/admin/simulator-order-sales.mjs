@@ -8,8 +8,8 @@ export async function saveSimulatorOrderToSales({ pdfBuffer, imageBuffer, imageN
 
   try {
     const record = await parseSalePdf(pdfBuffer, "encomenda-simulador.pdf");
-    record.status = "confirmada";
-    record.saleDate = record.issuedAt;
+    record.status = "em_preparacao";
+    delete record.saleDate;
     record.orderDetails = orderDetails;
     record.entryOrigin = "cliente";
 

@@ -175,12 +175,12 @@ export async function getCommissionData() {
   if (storageMode() === "cloud") {
     const [settingsRows, paymentRows] = await Promise.all([
       cloud("/rest/v1/admin_commission_settings?id=eq.global&select=commission_rate").then((response) => response.json()),
-      cloud("/rest/v1/admin_monthly_commissions?select=year,month,paid,paid_at,commission_rate&order=year.desc,month.asc&limit=2000").then((response) => response.json()),
+      cloud("/rest/v1/admin_monthly_commissions?select=year,month,paid,paid_at,paid_amount,commission_rate&order=year.desc,month.asc&limit=2000").then((response) => response.json()),
     ]);
     const commissionRate = Number(settingsRows[0]?.commission_rate ?? 15);
     const payments = Object.fromEntries(paymentRows.map((row) => [
       `${row.year}-${String(row.month).padStart(2, "0")}`,
-      { paid: row.paid, paidAt: row.paid_at, commissionRate: row.commission_rate == null ? null : Number(row.commission_rate) },
+      { paid: row.paid, paidAt: row.paid_at, paidAmount: row.paid_amount == null ? null : Number(row.paid_amount), commissionRate: row.commission_rate == null ? null : Number(row.commission_rate) },
     ]));
     return { commissionRate, payments };
   }
@@ -203,16 +203,18 @@ export async function updateCommissionRate(commissionRate) {
   await writeLocalJson(commissionSettingsFile(), { ...settings, commissionRate });
 }
 
-export async function updateMonthlyCommission(year, month, paid, commissionRate) {
+export async function updateMonthlyCommission(year, month, paid, commissionRate, paidAmount) {
   if (!Number.isInteger(year) || year < 2000 || year > 9999 || !Number.isInteger(month) || month < 1 || month > 12
     || (paid !== undefined && typeof paid !== "boolean")
     || (commissionRate !== undefined && (!Number.isFinite(commissionRate) || commissionRate < 0 || commissionRate > 100))
-    || (paid === undefined && commissionRate === undefined)) {
+    || (paidAmount !== undefined && (!Number.isFinite(paidAmount) || paidAmount < 0 || paidAmount > 9999999999.99 || Math.abs(paidAmount * 100 - Math.round(paidAmount * 100)) > 0.0001))
+    || (paid === undefined && commissionRate === undefined && paidAmount === undefined)) {
     throw fail("O mês ou o estado de pagamento da comissão é inválido.", 400);
   }
   const key = `${year}-${String(month).padStart(2, "0")}`;
   const monthlyUpdate = {
-    ...(paid !== undefined ? { paid, paid_at: paid ? lisbonDate() : null } : {}),
+    ...(paid !== undefined || paidAmount !== undefined ? { paid: paid ?? false, paid_at: paid ? lisbonDate() : null } : {}),
+    ...(paidAmount !== undefined ? { paid_amount: paidAmount } : paid !== undefined ? { paid_amount: null } : {}),
     ...(commissionRate !== undefined ? { commission_rate: commissionRate } : {}),
   };
   if (storageMode() === "cloud") {
@@ -229,7 +231,8 @@ export async function updateMonthlyCommission(year, month, paid, commissionRate)
     ...payments,
     [key]: {
       ...current,
-      ...(paid !== undefined ? { paid, paidAt: paid ? lisbonDate() : null } : {}),
+      ...(paid !== undefined || paidAmount !== undefined ? { paid: paid ?? false, paidAt: paid ? lisbonDate() : null } : {}),
+      ...(paidAmount !== undefined ? { paidAmount } : paid !== undefined ? { paidAmount: null } : {}),
       ...(commissionRate !== undefined ? { commissionRate } : {}),
     },
   });

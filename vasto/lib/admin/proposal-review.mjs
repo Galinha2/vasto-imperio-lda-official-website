@@ -20,12 +20,12 @@ export function proposalReview(proposal,sales,{decision,reason=''},now=new Date(
     const selected=proposal.quotes.find(item=>item.saleId===sale.id);
     if(!selected)throw fail('Este orçamento não pertence à proposta.',409);
     assertCurrentProposal({...proposal,quotes:[selected]},sales);
-    if(!acceptance.proof)throw fail('Não existe comprovativo para verificar.',409);
+    if(!acceptance.proof&&!acceptance.proofUnavailable)throw fail('Não existe comprovativo nem indicação para validar o pagamento diretamente no banco.',409);
     if(sale.quoteGroupId&&sales.some(other=>other.id!==sale.id&&other.quoteGroupId===sale.quoteGroupId&&other.status==='confirmada'))throw fail('Outra versão deste orçamento já foi confirmada.',409);
   }
   const review={status:decision,at:now,reason};
   const reviewed={...acceptance,review};
-  const note={id:randomUUID(),category:'geral',text:decision==='approved'?'Adjudicação aprovada pela equipa. Transferência validada e encomenda aceite para preparação.':decision==='rejected'?`Adjudicação não aprovada: ${reason}`:'Análise da adjudicação reaberta.',createdAt:now,followUpDate:''};
+  const note={id:randomUUID(),category:'geral',text:decision==='approved'?`Adjudicação aprovada pela equipa. ${acceptance.proof?'Comprovativo verificado.':'Transferência confirmada diretamente na conta bancária.'} Encomenda aceite para preparação.`:decision==='rejected'?`Adjudicação não aprovada: ${reason}`:'Análise da adjudicação reaberta.',createdAt:now,followUpDate:''};
   const nextSale={...sale,updatedAt:now,portalAcceptance:reviewed,customerNotes:[...(sale.customerNotes||[]),note],...(decision==='approved'?{status:'confirmada',quoteNotSelected:false,saleDate:sale.saleDate||lisbonDate(),paymentStatus:sale.paymentStatus==='pago'?'pago':acceptance.paymentMethod==='full'?'pago':'entrada_paga'}:{})};
   const changes=[{id:sale.id,expected:sale,next:nextSale}];
   if(decision==='approved'&&sale.quoteGroupId){for(const sibling of sales.filter(other=>other.id!==sale.id&&other.quoteGroupId===sale.quoteGroupId))changes.push({id:sibling.id,expected:sibling,next:{...sibling,status:'em_preparacao',quoteNotSelected:true,updatedAt:now}});}

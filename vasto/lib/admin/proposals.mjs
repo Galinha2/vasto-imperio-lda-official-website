@@ -102,7 +102,7 @@ export function validateProposalAction(input) {
   const notes = typeof input.notes === 'string' ? input.notes.trim() : '';
   if (notes.length > 2000) throw fail('As observações devem ter até 2000 caracteres.');
   if (input.action === 'accept' && (input.confirm !== true || !['phased', 'full'].includes(input.paymentMethod))) throw fail('Escolha a modalidade e confirme que pretende adjudicar o orçamento.');
-  return { action: input.action, saleId: input.saleId, name, email, phone, notes, ...(input.action === 'accept' ? { paymentMethod: input.paymentMethod } : {}) };
+  return { action: input.action, saleId: input.saleId, name, email, phone, notes, ...(input.action === 'accept' ? { paymentMethod: input.paymentMethod, proofUnavailable: input.proofUnavailable === true } : {}) };
 }
 
 // Pure transition, shared by local storage tests and the transactional cloud adapter.
@@ -118,17 +118,17 @@ export function proposalAction(proposal, sales, input, now = new Date().toISOStr
   const sale = sales.find(sale => sale.id === input.saleId);
   if (input.action === 'accept' && (sale.status === 'confirmada' || sale.quoteNotSelected || sale.portalAcceptance)) throw fail('Este orçamento já foi confirmado ou substituído. Contacte a nossa equipa.', 409);
   if (input.action === 'accept' && sale.quoteGroupId && sales.some(other => other.id !== sale.id && other.quoteGroupId === sale.quoteGroupId && (other.status === 'confirmada' || (other.portalAcceptance && proposalReviewStatus(other.portalAcceptance) !== 'rejected')))) throw fail('Outra versão deste orçamento já foi enviada para análise ou confirmada. Contacte a nossa equipa.', 409);
-  if (input.action === 'accept' && !proof) throw fail('Anexe o comprovativo da transferência para concluir a adjudicação.');
+  if (input.action === 'accept' && !proof && !input.proofUnavailable) throw fail('Anexe o comprovativo ou indique que não o consegue enviar para concluir a adjudicação.');
   const noteId = randomUUID();
   const event = { ...input, noteId, at: now, proposalId: proposal.id, ...(input.action === 'accept' ? {
-    proof, review: { status: 'pending' }, total: selected.quote.total, dueNow: input.paymentMethod === 'phased' ? selected.quote.deposit : selected.quote.total,
+    proof, proofUnavailable: !proof && input.proofUnavailable, review: { status: 'pending' }, total: selected.quote.total, dueNow: input.paymentMethod === 'phased' ? selected.quote.deposit : selected.quote.total,
     ...(linkCiphertext ? { linkCiphertext } : {}),
     dueAfterDelivery: input.paymentMethod === 'phased' ? selected.quote.balance : 0,
     iban: proposal.iban, deliveryIncluded: proposal.deliveryIncluded, assemblyIncluded: proposal.assemblyIncluded,
   } : {}) };
   const noteText = input.action === 'contact'
     ? `Pedido de contacto através da proposta. ${input.name} · ${input.phone} · ${input.email}${input.notes ? `\n${input.notes}` : ''}`
-    : `Adjudicação através da proposta por ${input.name} · ${input.email}${input.phone ? ` · ${input.phone}` : ''}. Modalidade: ${input.paymentMethod === 'phased' ? '1/3 na adjudicação e 2/3 após entrega' : 'pronto pagamento'}. Total: ${event.total.toFixed(2)} EUR. Adjudicação em análise, aguarda aprovação da equipa. Comprovativo anexado: ${proof?.name || "—"}. Pagamento por verificar.${input.notes ? `\n${input.notes}` : ''}`;
+    : `Adjudicação através da proposta por ${input.name} · ${input.email}${input.phone ? ` · ${input.phone}` : ''}. Modalidade: ${input.paymentMethod === 'phased' ? '1/3 na adjudicação e 2/3 após entrega' : 'pronto pagamento'}. Total: ${event.total.toFixed(2)} EUR. Adjudicação em análise, aguarda aprovação da equipa. ${proof ? `Comprovativo anexado: ${proof.name}. Pagamento por verificar.` : 'Sem comprovativo anexado; cliente pediu validação da transferência diretamente no banco.'}${input.notes ? `\n${input.notes}` : ''}`;
   const updated = { ...sale, updatedAt: now, ...(input.action === 'accept' ? {
     portalAcceptance: event,
   } : { portalContactRequest: event }), customerNotes: [...(sale.customerNotes || []), {
@@ -149,7 +149,7 @@ export async function submitProposal(id, token, body, deps = {}, proofFile = nul
         let sales = await (deps.proposalSales || repository.proposalSales)(proposal.quotes.map(item => item.saleId));
         const selected = sales.find(sale => sale.id === input.saleId);
         if (input.action === 'accept' && selected?.quoteGroupId) sales = await (deps.proposalSales || repository.proposalSales)(proposal.quotes.map(item => item.saleId), [selected.quoteGroupId]);
-        if (input.action === 'accept' && !proposal.accepted && !prepared) prepared = await (deps.prepareProposalProof || prepareProposalProof)(proofFile, proposal.id);
+        if (input.action === 'accept' && !proposal.accepted && proofFile && !prepared) prepared = await (deps.prepareProposalProof || prepareProposalProof)(proofFile, proposal.id);
         const transition = proposalAction(proposal, sales, input, new Date().toISOString(), prepared?.proof, input.action === 'accept' ? linkCiphertext : null);
         if (transition.repeated) {
           claimed = stored && proposal.accepted?.proof?.storagePath === prepared?.proof.storagePath;

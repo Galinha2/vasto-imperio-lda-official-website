@@ -76,7 +76,7 @@ export async function notifyAdminPush(event,dependencies={}){
       const prefs=normalizeAdminPreferences(device.preferences);
       const saleEvent=event.type==='sale';
       if(!prefs.desktop||(!event.test&&(saleEvent?!prefs.sales:(!prefs.chat||prefs.mutedChatIds.includes(event.threadId)))))return;
-      const payload={title:event.test?'Teste · Vasto Império':saleEvent?'Novo orçamento recebido · Vasto Império':'Nova mensagem · Vasto Império',body:event.test?'As notificações deste dispositivo estão a funcionar.':prefs.preview?String(event.body||'').slice(0,180):saleEvent?'Recebeu um novo orçamento. Abra as Vendas para consultar.':'Recebeu uma nova mensagem no chat do site.',url:event.test?'/admin/definicoes':saleEvent?`/admin?orcamento=${event.saleId}`:`/admin/conversas?chat=${event.threadId}`,tag:`vasto-${saleEvent?'sale':'chat'}-${event.id}`,silent:!prefs.sound||prefs.volume===0};
+      const payload={title:event.test?'Teste · Vasto Império':saleEvent?(event.title||'Novo orçamento recebido · Vasto Império'):'Nova mensagem · Vasto Império',body:event.test?'As notificações deste dispositivo estão a funcionar.':prefs.preview?String(event.body||'').slice(0,180):saleEvent?'Recebeu um novo orçamento. Abra as Vendas para consultar.':'Recebeu uma nova mensagem no chat do site.',url:event.test?'/admin/definicoes':saleEvent?`/admin?orcamento=${event.saleId}`:`/admin/conversas?chat=${event.threadId}`,tag:`vasto-${saleEvent?'sale':'chat'}-${event.id}`,silent:!prefs.sound||prefs.volume===0};
       try{await send(device.subscription,JSON.stringify(payload));sent++;}
       catch(error){failed++;if(error.statusCode===404||error.statusCode===410){try{await (dependencies.remove||removePushDevice)(device.id);}catch{/* Retry cleanup later. */}}}
     }));

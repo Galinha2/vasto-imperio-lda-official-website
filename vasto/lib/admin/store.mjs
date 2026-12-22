@@ -3,7 +3,7 @@ import { sameNotesCustomer } from "./customer-notes.mjs";
 import { sameQuoteCustomer } from "./quote-groups.mjs";
 import { mkdir, readdir, readFile, writeFile, rename, unlink } from "node:fs/promises";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 const validId = (id) => /^[a-f0-9]{64}$/.test(id);
 const validUploadPath = (value) => typeof value === "string" && /^pending\/[0-9a-f-]{36}\.pdf$/.test(value);
@@ -348,11 +348,13 @@ export async function addSaleImage(id, fileName, contentType, buffer) {
   const images = Array.isArray(record.images) ? record.images : [];
   if (images.length >= maxImagesPerSale) throw fail(`Cada orçamento pode ter até ${maxImagesPerSale} imagens.`, 400);
 
+  const sourceDigest = createHash("sha256").update(buffer).digest("hex");
   const optimized = await optimizeImage(buffer);
   buffer = optimized.buffer; contentType = optimized.contentType;
   fileName = String(fileName || "imagem").replace(/\.[^.]+$/, "") + (contentType === "image/webp" ? ".webp" : contentType === "image/png" ? ".png" : ".jpg");
   const image = {
     id: randomUUID(),
+    sourceDigest,
     name: path.basename(fileName || "imagem").replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 120) || "imagem",
     contentType,
     uploadedAt: new Date().toISOString(),
@@ -639,7 +641,7 @@ export async function reserveQuoteNumber() {
   return operation;
 }
 
-export async function markSaleEmailSent(id, email, { followUp = false, subject = "", message = "", eventId = randomUUID(), attachmentNames = [] } = {}) {
+export async function markSaleEmailSent(id, email, { followUp = false, subject = "", message = "", eventId = randomUUID(), attachmentNames = [], proposalId } = {}) {
   const record = await getSale(id);
   if (!record) throw fail("Orçamento não encontrado.", 404);
   const sentAt = new Date().toISOString();
@@ -655,6 +657,7 @@ export async function markSaleEmailSent(id, email, { followUp = false, subject =
   };
   const updated = {
     ...record,
+    ...(proposalId ? { quoteProposalId: proposalId, quoteProposalIds: [...new Set([proposalId, ...(record.quoteProposalIds || []), ...(record.quoteProposalId ? [record.quoteProposalId] : [])])] } : {}),
     emailSentAt: sentAt,
     emailSentTo: email,
     emailHistory: [historyItem, ...(Array.isArray(record.emailHistory) ? record.emailHistory : [])].slice(0, 100),

@@ -1,3 +1,5 @@
+import { proposalEmailLink } from "./proposal-link.mjs";
+
 export const signatureText = "Com os melhores cumprimentos,\n\nHenrique Galinha | Vasto Império Lda.\n\nRua Principal n31 - Cabecinha\n2475-014 - Benedita\n\nT. +351 928 348 117 (Chamada para a rede móvel nacional)\nE. geral@vastoimperio.pt\nW. vastoimperio.pt";
 
 export function emailSignature(logo = "cid:vasto-signature-logo") {
@@ -17,11 +19,12 @@ export function emailSignature(logo = "cid:vasto-signature-logo") {
   </table>`;
 }
 
-export function signedEmail(message) {
+export function signedEmail(message, proposal = null) {
   message = message.replace(/(?:\r?\n)*\s*Com os melhores cumprimentos[,!.]?\s*$/i, "").trimEnd();
   const escaped = message.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character]));
+  const link = proposal ? proposalEmailLink(proposal.url, proposal.count) : { text: "", html: "" };
   return {
-    text: `${message}\n\n${signatureText}`,
-    html: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.65;color:#252525"><div>${escaped.replace(/\r?\n/g, "<br />")}</div>${emailSignature()}</div>`,
+    text: `${message}${link.text}\n\n${signatureText}`,
+    html: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.65;color:#252525"><div>${escaped.replace(/\r?\n/g, "<br />")}</div>${link.html}${emailSignature()}</div>`,
   };
 }

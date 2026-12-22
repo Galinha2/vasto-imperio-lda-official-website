@@ -1,0 +1,189 @@
+import { prepareProposalProof, saveProposalProof, removeProposalProof, publicProof } from "./proposal-proof.mjs";
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
+import { getPdf, getSaleImage, createSale, addSaleImage, getSale } from './store.mjs';
+import { editableQuote } from './editable-quote.mjs';
+import { parseSalePdf } from './pdf.mjs';
+import { customerEmail } from './customer-email.mjs';
+import { customerPhone } from './customer-phone.mjs';
+import { sameQuoteCustomer } from './quote-groups.mjs';
+import { proposalIdentity, publicQuote, PROPOSAL_IBAN } from '../proposal-terms.mjs';
+import * as repository from './proposal-store.mjs';
+const fail = (message, status = 400) => Object.assign(new Error(message), { status });
+const digest = value => createHash('sha256').update(value).digest('hex');
+const dateInLisbon = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+export const proposalHeaders = { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow, noarchive', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
+
+// The upload-only email editors also receive a persistent quote and private page.
+export async function registerEmailQuote(attachments, email) {
+  const pdfs = attachments.filter(file => file.contentType === 'application/pdf');
+  if (pdfs.length !== 1) throw fail('Para incluir a página de proposta, envie um orçamento de cada vez ou utilize um grupo guardado nas vendas.');
+  const parsed = await parseSalePdf(pdfs[0].content, pdfs[0].filename);
+  let sale = await getSale(parsed.id);
+  if (!sale) {
+    try { sale = await createSale({ ...parsed, entryOrigin: 'admin', orderDetails: { email } }, pdfs[0].content); }
+    catch (error) { if (error.status !== 409) throw error; sale = await getSale(parsed.id); }
+  }
+  if (!sale) throw fail('Não foi possível guardar a proposta.', 503);
+  // Retrying an email must not append the same generated drawings again.
+  const images = [...(sale.images || [])];
+  for (const file of attachments.filter(file => file.contentType?.startsWith('image/'))) {
+    if (images.some(image => image.sourceDigest === digest(file.content))) continue;
+    images.push(await addSaleImage(sale.id, file.filename, file.contentType, file.content));
+  }
+  return sale.id;
+}
+
+export async function createProposal({ saleIds, recipient, deliveryIncluded = false, assemblyIncluded = false }, deps = {}) {
+  if (!Array.isArray(saleIds) || !saleIds.length || saleIds.length > 20 || new Set(saleIds).size !== saleIds.length) throw fail('Selecione entre 1 e 20 orçamentos.');
+  if (typeof deliveryIncluded !== 'boolean' || typeof assemblyIncluded !== 'boolean') throw fail('Confirme as condições de entrega e montagem.');
+  recipient = customerEmail(recipient);
+  if (!recipient) throw fail('Indique o email do cliente.');
+  const quotes = [];
+  let first;
+  for (const saleId of saleIds) {
+    const { record: sale, buffer } = await (deps.getPdf || getPdf)(saleId);
+    if (sale.mergedInto || sale.mergeArchived) throw fail('Este orçamento já não está disponível.', 409);
+    if (first && !sameQuoteCustomer(first, sale)) throw fail('Os orçamentos devem pertencer ao mesmo cliente.');
+    first ||= sale;
+    let editable = null;
+    try { editable = await (deps.editableQuote || editableQuote)(sale, buffer); }
+    catch (error) { if (error.status !== 422) throw error; /* The original PDF is still available in full. */ }
+    const quote = publicQuote(sale, editable);
+    if (quote.total <= 0) throw fail('A proposta deve ter um valor total superior a zero.');
+    quotes.push({ saleId, identity: proposalIdentity(sale), quote });
+  }
+  const token = randomBytes(32).toString('base64url');
+  const proposal = { id: randomUUID(), tokenHash: digest(token), createdAt: new Date().toISOString(), recipient,
+    deliveryIncluded, assemblyIncluded, iban: PROPOSAL_IBAN, quotes, accepted: null, contact: null, revoked: false };
+  await (deps.insertProposal || repository.insertProposal)(proposal);
+  return { proposal, token, path: `/proposta/${proposal.id}/${token}` };
+}
+
+export async function authorizedProposal(id, token, deps = {}) {
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token || '')) throw fail('Esta ligação não está disponível.', 404);
+  const proposal = await (deps.readProposal || repository.readProposal)(id);
+  if (!proposal || !/^[a-f0-9]{64}$/.test(proposal.tokenHash || '') || !timingSafeEqual(Buffer.from(proposal.tokenHash, 'hex'), Buffer.from(digest(token), 'hex'))) throw fail('Esta ligação não está disponível.', 404);
+  if (proposal.revoked) throw fail('Esta ligação foi desativada. Contacte a Vasto Império para receber uma proposta atualizada.', 410);
+  return proposal;
+}
+
+export function assertCurrentProposal(proposal, sales) {
+  for (const item of proposal.quotes) {
+    const sale = sales.find(sale => sale.id === item.saleId);
+    if (!sale || sale.mergedInto || sale.mergeArchived || !isDeepStrictEqual(item.identity, proposalIdentity(sale))) throw fail('O orçamento foi atualizado. Peça à nossa equipa uma nova ligação antes de avançar.', 409);
+  }
+}
+export function publicProposal(proposal, sales) {
+  return { id: proposal.id, createdAt: proposal.createdAt, deliveryIncluded: proposal.deliveryIncluded, assemblyIncluded: proposal.assemblyIncluded,
+    iban: proposal.iban, email: proposal.recipient, accepted: proposal.accepted ? { ...proposal.accepted, proof: publicProof(proposal.accepted.proof) } : null, contact: proposal.contact,
+    quotes: proposal.quotes.map(item => { const sale = sales.find(sale => sale.id === item.saleId); return { ...item.quote, canAccept: !proposal.accepted && sale?.status === 'em_preparacao' && !sale.quoteNotSelected && !sale.portalAcceptance }; }) };
+}
+export async function getProposal(id, token, deps = {}) {
+  const proposal = await authorizedProposal(id, token, deps);
+  const sales = await (deps.proposalSales || repository.proposalSales)(proposal.quotes.map(item => item.saleId));
+  assertCurrentProposal(proposal, sales);
+  return publicProposal(proposal, sales);
+}
+
+export function validateProposalAction(input) {
+  if (!input || !['contact', 'accept'].includes(input.action) || !/^[a-f0-9]{64}$/.test(input.saleId || '')) throw fail('Escolha o orçamento e a ação pretendida.');
+  const name = typeof input.name === 'string' ? input.name.trim() : '';
+  if (!name || name.length > 180) throw fail('Indique o seu nome, com até 180 caracteres.');
+  const email = customerEmail(input.email);
+  const phone = customerPhone(input.phone);
+  if (!email || (input.action === 'contact' && !phone)) throw fail('Indique o email e, para pedir contacto, um número de telefone.');
+  const notes = typeof input.notes === 'string' ? input.notes.trim() : '';
+  if (notes.length > 2000) throw fail('As observações devem ter até 2000 caracteres.');
+  if (input.action === 'accept' && (input.confirm !== true || !['phased', 'full'].includes(input.paymentMethod))) throw fail('Escolha a modalidade e confirme que pretende adjudicar o orçamento.');
+  return { action: input.action, saleId: input.saleId, name, email, phone, notes, ...(input.action === 'accept' ? { paymentMethod: input.paymentMethod } : {}) };
+}
+
+// Pure transition, shared by local storage tests and the transactional cloud adapter.
+export function proposalAction(proposal, sales, input, now = new Date().toISOString(), proof = null) {
+  const selected = proposal.quotes.find(item => item.saleId === input.saleId);
+  if (!selected) throw fail('Este orçamento não pertence à proposta.', 404);
+  assertCurrentProposal(proposal, sales);
+  if (input.action === 'accept' && proposal.accepted) {
+    if (proposal.accepted.saleId !== input.saleId || proposal.accepted.paymentMethod !== input.paymentMethod) throw fail('Esta proposta já foi adjudicada com outra seleção. Contacte a nossa equipa para alterar.', 409);
+    return { proposal, changes: [], repeated: true };
+  }
+  if (input.action === 'contact' && proposal.contact) return { proposal, changes: [], repeated: true };
+  const sale = sales.find(sale => sale.id === input.saleId);
+  if (input.action === 'accept' && (sale.status === 'confirmada' || sale.quoteNotSelected || sale.portalAcceptance)) throw fail('Este orçamento já foi confirmado ou substituído. Contacte a nossa equipa.', 409);
+  if (input.action === 'accept' && sale.quoteGroupId && sales.some(other => other.id !== sale.id && other.quoteGroupId === sale.quoteGroupId && other.status === 'confirmada')) throw fail('Outra versão deste orçamento já foi confirmada. Contacte a nossa equipa.', 409);
+  if (input.action === 'accept' && !proof) throw fail('Anexe o comprovativo da transferência para concluir a adjudicação.');
+  const event = { ...input, at: now, proposalId: proposal.id, ...(input.action === 'accept' ? {
+    proof, total: selected.quote.total, dueNow: input.paymentMethod === 'phased' ? selected.quote.deposit : selected.quote.total,
+    dueAfterDelivery: input.paymentMethod === 'phased' ? selected.quote.balance : 0,
+    iban: proposal.iban, deliveryIncluded: proposal.deliveryIncluded, assemblyIncluded: proposal.assemblyIncluded,
+  } : {}) };
+  const noteText = input.action === 'contact'
+    ? `Pedido de contacto através da proposta. ${input.name} · ${input.phone} · ${input.email}${input.notes ? `\n${input.notes}` : ''}`
+    : `Adjudicação através da proposta por ${input.name} · ${input.email}${input.phone ? ` · ${input.phone}` : ''}. Modalidade: ${input.paymentMethod === 'phased' ? '1/3 na adjudicação e 2/3 após entrega' : 'pronto pagamento'}. Total: ${event.total.toFixed(2)} EUR. Comprovativo anexado: ${proof?.name || "—"}. Pagamento por verificar.${input.notes ? `\n${input.notes}` : ''}`;
+  const updated = { ...sale, updatedAt: now, ...(input.action === 'accept' ? {
+    status: 'confirmada', quoteNotSelected: false, saleDate: sale.saleDate || dateInLisbon(), portalAcceptance: event,
+  } : { portalContactRequest: event }), customerNotes: [...(sale.customerNotes || []), {
+    id: randomUUID(), category: input.action === 'contact' ? 'contactos' : 'geral', text: noteText,
+    createdAt: now, followUpDate: input.action === 'contact' ? dateInLisbon() : '',
+  }] };
+  const changes = [{ id: sale.id, expected: sale, next: updated }];
+  if (input.action === 'accept' && sale.quoteGroupId) {
+    for (const sibling of sales.filter(other => other.id !== sale.id && other.quoteGroupId === sale.quoteGroupId)) {
+      changes.push({ id: sibling.id, expected: sibling, next: { ...sibling, status: 'em_preparacao', quoteNotSelected: true, updatedAt: now } });
+    }
+  }
+  return { proposal: { ...proposal, [input.action === 'accept' ? 'accepted' : 'contact']: event }, changes, repeated: false };
+}
+
+export async function submitProposal(id, token, body, deps = {}, proofFile = null) {
+  const input = validateProposalAction(body);
+  return (deps.withProposalMutation || repository.withProposalMutation)(async () => {
+    let prepared = null, stored = false, claimed = false, uncertain = false;
+    try {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const proposal = await authorizedProposal(id, token, deps);
+        let sales = await (deps.proposalSales || repository.proposalSales)(proposal.quotes.map(item => item.saleId));
+        const selected = sales.find(sale => sale.id === input.saleId);
+        if (input.action === 'accept' && selected?.quoteGroupId) sales = await (deps.proposalSales || repository.proposalSales)(proposal.quotes.map(item => item.saleId), [selected.quoteGroupId]);
+        if (input.action === 'accept' && !proposal.accepted && !prepared) prepared = await (deps.prepareProposalProof || prepareProposalProof)(proofFile, proposal.id);
+        const transition = proposalAction(proposal, sales, input, new Date().toISOString(), prepared?.proof);
+        if (transition.repeated) {
+          claimed = stored && proposal.accepted?.proof?.storagePath === prepared?.proof.storagePath;
+          return { data: publicProposal(proposal, sales), event: null };
+        }
+        if (prepared && !stored) { await (deps.saveProposalProof || saveProposalProof)(prepared); stored = true; }
+        try { await (deps.commitProposal || repository.commitProposal)(proposal, transition.proposal, transition.changes); }
+        catch (error) {
+          if (error.status === 409 && attempt < 2) continue;
+          // If the commit response is lost, retain the receipt: it may already be referenced.
+          if (error.status !== 409) uncertain = true;
+          throw error;
+        }
+        claimed = true;
+        return { data: publicProposal(transition.proposal, transition.changes.map(change => change.next)), event: transition.proposal[input.action === 'accept' ? 'accepted' : 'contact'] };
+      }
+    } finally {
+      if (stored && !claimed && !uncertain) {
+        try { await (deps.removeProposalProof || removeProposalProof)(prepared.proof); }
+        catch { console.error('[proposal-proof] Não foi possível remover um comprovativo não utilizado.'); }
+      }
+    }
+  });
+}
+
+export async function proposalAsset(id, token, saleId, asset, deps = {}) {
+  const proposal = await authorizedProposal(id, token, deps);
+  if (!proposal.quotes.some(item => item.saleId === saleId)) throw fail('Documento não encontrado.', 404);
+  const sales = await (deps.proposalSales || repository.proposalSales)(proposal.quotes.map(item => item.saleId));
+  assertCurrentProposal(proposal, sales);
+  if (asset === 'pdf') {
+    const file = await (deps.getPdf || getPdf)(saleId);
+    assertCurrentProposal(proposal, sales.map(sale => sale.id === saleId ? file.record : sale));
+    return { buffer: file.buffer, contentType: 'application/pdf', name: 'orcamento.pdf' };
+  }
+  if (!proposal.quotes.find(item => item.saleId === saleId).quote.images.some(image => image.id === asset)) throw fail('Desenho não encontrado.', 404);
+  const file = await (deps.getSaleImage || getSaleImage)(saleId, asset);
+  assertCurrentProposal(proposal, sales.map(sale => sale.id === saleId ? file.record : sale));
+  return { buffer: file.buffer, contentType: file.image.contentType, name: file.image.name };
+}

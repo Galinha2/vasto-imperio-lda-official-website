@@ -8,9 +8,12 @@ export async function quoteEmailAttachments(id, includeGroup, storage = { getPdf
     : [record];
   if (!records.some((sale) => sale.id === id)) throw Object.assign(new Error('O grupo foi alterado. Abra novamente o email.'), { status: 409 });
   const attachments = [];
+  const documents = [];
   for (const [index, sale] of records.entries()) {
     const prefix = records.length > 1 ? `${index + 1} - ` : '';
-    const pdf = sale.id === id ? buffer : (await storage.getPdf(sale.id)).buffer;
+    const document = sale.id === id ? { record, buffer } : await storage.getPdf(sale.id);
+    const pdf = document.buffer;
+    documents.push(document);
     attachments.push({ filename: prefix + quoteFilename(sale), content: pdf, contentType: 'application/pdf' });
     for (const [imageIndex, image] of (sale.images || []).entries()) {
       const saved = await storage.getSaleImage(sale.id, image.id);
@@ -18,5 +21,5 @@ export async function quoteEmailAttachments(id, includeGroup, storage = { getPdf
       attachments.push({ filename: prefix + quoteFilename(sale, quoteImageKind(image), extension, imageIndex + 1), content: saved.buffer, contentType: image.contentType });
     }
   }
-  return { attachments, saleIds: records.map((sale) => sale.id) };
+  return { attachments, documents, saleIds: records.map((sale) => sale.id) };
 }

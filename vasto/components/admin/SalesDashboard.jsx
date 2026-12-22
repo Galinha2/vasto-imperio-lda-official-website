@@ -1,4 +1,5 @@
 "use client";
+import ProposalStatus from "./ProposalStatus";
 import { commissionBalance } from "@/lib/admin/commission-balance.mjs";
 import { salePeriodDate as periodDate } from "@/lib/admin/sale-period.mjs";
 
@@ -1085,6 +1086,7 @@ export default function SalesDashboard() {
                             </div>
                             {quoteGroup.sales.length > 1 && <span className={styles.versionBadge}>Versão {quoteGroup.sales.indexOf(sale) + 1} de {quoteGroup.sales.length}{sale.quoteNumber ? ` · Orçamento ${sale.quoteNumber}` : ""}</span>}
 
+                            <ProposalStatus sale={sale} />
                             {(sale.quoteDetails || sale.orderDetails?.detalhes) && <p className={styles.quoteDescription} title={sale.quoteDetails || sale.orderDetails?.detalhes}>{sale.quoteDetails || sale.orderDetails?.detalhes}</p>}
 
                             <p className={styles.quoteReference} title={sale.fileName}>{sale.nif ? `NIF ${sale.nif}` : "Sem NIF indicado"}{sale.emailSentAt ? " · Email enviado" : ""}</p>

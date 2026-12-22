@@ -11,6 +11,9 @@ import { createPortal } from "react-dom";
 import { IoSparklesOutline, IoMailOutline } from "react-icons/io5";
 
 export default function QuoteEmailButton({ prepare, sale, groupSales, compact = false, menuItem = false, inlineAction = false, initialEmail = "", followUp = false }) {
+  const [includeProposal, setIncludeProposal] = useState(true);
+  const [deliveryIncluded, setDeliveryIncluded] = useState(false);
+  const [assemblyIncluded, setAssemblyIncluded] = useState(false);
   const [includeGroup, setIncludeGroup] = useState(false);
   const selectedSales = sale ? (includeGroup && groupSales?.length > 1 ? groupSales : [sale]) : [];
   const [sentRecordIds, setSentRecordIds] = useState([]);
@@ -55,6 +58,7 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
   }
 
   async function start() {
+    setIncludeProposal(true); setDeliveryIncluded(false); setAssemblyIncluded(false);
     setOriginalMessage(null); setIncludeGroup(false); setOpen(true); setBusy(true); setError(""); setSent(false); setAttachments([]); setExtraAttachments([]);
     setEmail(initialEmail || sale?.orderDetails?.email || "");
     const draft = followUp && sale ? quoteFollowUpDraft(sale) : { subject: "Orçamento · Vasto Império", message: "Bom dia,\n\nSegue em anexo o nosso orçamento e os desenhos disponíveis para a sua apreciação.\n\nEstamos disponíveis para qualquer esclarecimento." };
@@ -77,6 +81,7 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
     event.preventDefault(); setBusy(true); setError("");
     try {
       const payload = new FormData();
+      if (includeProposal) { payload.append("includeProposal", "true"); payload.append("deliveryIncluded", String(deliveryIncluded)); payload.append("assemblyIncluded", String(assemblyIncluded)); }
       payload.append("email", email); payload.append("subject", subject); payload.append("message", message);
       if (sale) { payload.append("saleId", sale.id); if (includeGroup) payload.append("includeGroup", "true"); if (followUp) payload.append("followUp", "true"); }
       else attachments.forEach(({ blob, name }) => payload.append("attachments", blob, name));
@@ -99,6 +104,14 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
       {sent ? <p role="status" className="text-sm text-emerald-700">Email enviado com o orçamento e os desenhos disponíveis.</p> : <div className={styles.columns}>
       <div className={styles.editor}>
         {groupSales?.length > 1 && <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-orange-200 bg-orange-50/60 p-4 text-sm"><input type="checkbox" checked={includeGroup} onChange={(event) => setIncludeGroup(event.target.checked)} className="mt-1 accent-orange-600" /><span><strong>Enviar grupo completo ({groupSales.length} orçamentos)</strong><span className="mt-1 block text-xs text-gray-500">Inclui todos os PDFs e desenhos deste grupo num único email. Confirme os anexos na pré-visualização.</span></span></label>}
+        <section className="space-y-3 rounded-2xl border border-orange-200 bg-orange-50/40 p-4" aria-label="Página privada da proposta">
+          <label className="flex cursor-pointer items-start gap-3 text-sm"><input type="checkbox" checked={includeProposal} disabled={busy} onChange={(event) => setIncludeProposal(event.target.checked)} className="mt-1 accent-orange-600" /><span><strong>Incluir botão para consultar e adjudicar</strong><span className="mt-1 block text-xs leading-relaxed text-gray-500">O cliente pode ver o orçamento e os desenhos, pedir contacto ou adjudicar com pagamento faseado (1/3 + 2/3) ou integral. IBAN: PT50 0170 3378 0304 0019 8612 2.</span></span></label>
+          {includeProposal && <div className="space-y-3 border-t border-orange-100 pt-3">
+            <div className="flex flex-wrap gap-4 text-xs"><label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={deliveryIncluded} disabled={busy} onChange={(event) => setDeliveryIncluded(event.target.checked)} className="accent-orange-600" />Confirmo: entrega incluída</label><label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={assemblyIncluded} disabled={busy} onChange={(event) => setAssemblyIncluded(event.target.checked)} className="accent-orange-600" />Confirmo: montagem incluída</label></div>
+            <p className="text-[11px] leading-relaxed text-gray-500">Estas indicações só aparecem na página se as assinalar. Os valores e descontos são retirados de cada orçamento. {!sale && "O orçamento e os desenhos preparados serão também guardados nas vendas."} Os anexos extra seguem apenas no email.</p>
+            <div className="rounded-xl bg-white p-3"><span className="inline-flex rounded-lg bg-orange-600 px-4 py-2.5 text-xs font-semibold text-white">Ver orçamento e adjudicar →</span><p className="mt-2 text-[10px] text-gray-400">Pré-visualização do botão incluído automaticamente no email.</p></div>
+          </div>}
+        </section>
         <label className="block text-sm">Email do cliente<input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="email-compose-field mt-1 w-full rounded-2xl border p-3" /></label>
         <label className="block text-sm">Assunto<input required maxLength={180} value={subject} onChange={(event) => setSubject(event.target.value)} className="email-compose-field mt-1 w-full rounded-2xl border p-3" /></label>
         <label className="block text-sm">Mensagem<textarea disabled={improving} required maxLength={10000} rows={7} value={message} onChange={(event) => setMessage(event.target.value)} className="email-compose-field mt-1 w-full rounded-2xl border p-3" /></label>

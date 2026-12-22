@@ -1,3 +1,4 @@
+import PublicWebsiteOnly from "@/components/proposals/PublicWebsiteOnly";
 import SimulatorCartProvider from "@/components/simulador/SimulatorCart";
 import ChatWidget from "@/components/chat/ChatWidget";
 import GoogleAdsConsent from "@/components/analytics/GoogleAdsConsent";
@@ -108,16 +109,15 @@ export default function RootLayout({ children }) {
       <body className={`${interTight.variable} min-h-screen flex flex-col antialiased`}>
         <LanguageProvider>
           <SimulatorCartProvider>
-          <Header />
+          <PublicWebsiteOnly><Header /></PublicWebsiteOnly>
           <main className="flex-grow">
             {children}
           </main>
-          <Footer />
-          {websiteChatEnabled && <ChatWidget />}
+          <PublicWebsiteOnly><Footer /></PublicWebsiteOnly>
+          {websiteChatEnabled && <PublicWebsiteOnly><ChatWidget /></PublicWebsiteOnly>}
                   </SimulatorCartProvider>
         </LanguageProvider>
-        <GoogleAdsConsent />
-        <Analytics />
+        <PublicWebsiteOnly><GoogleAdsConsent /><Analytics /></PublicWebsiteOnly>
       </body>
     </html>
   );

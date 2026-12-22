@@ -457,6 +457,7 @@ export async function updateSaleWorkflow(id, updates) {
   const updated = normalizeSale({
     ...record,
     ...(status !== undefined && { status, quoteNotSelected: requestedStatus === "nao_selecionado" }),
+    ...(record.status === "confirmada" && status !== undefined && status !== "confirmada" && { deliveryScheduledDate: "" }),
     ...(paymentStatus !== undefined && { paymentStatus }),
     ...(deliveryStatus !== undefined && { deliveryStatus }),
     ...(saleDate !== undefined && { saleDate }),

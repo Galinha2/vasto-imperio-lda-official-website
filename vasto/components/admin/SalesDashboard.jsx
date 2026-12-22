@@ -216,6 +216,7 @@ export default function SalesDashboard() {
   const [saleToDelete, setSaleToDelete] = useState(null);
   const [deliveryPrompt, setDeliveryPrompt] = useState(null);
   const [confirmationPeriodPrompt, setConfirmationPeriodPrompt] = useState(null);
+  const [cancelOrderPrompt, setCancelOrderPrompt] = useState(null);
   const [deliveryDate, setDeliveryDate] = useState("");
   const [deliveryMoveChoice, setDeliveryMoveChoice] = useState(null);
   const [deletingSale, setDeletingSale] = useState(false);
@@ -403,7 +404,12 @@ export default function SalesDashboard() {
     } finally { setGroupingQuotes(false); }
   }
 
-  async function updateWorkflow(sale, update) {
+  async function updateWorkflow(sale, update, options = {}) {
+    if (update.status && update.status !== "confirmada" && sale.status === "confirmada" && !options.allowDowngrade) {
+      setError("");
+      setCancelOrderPrompt({ sale, update, notifyCustomer: false });
+      return false;
+    }
     if (update.deliveryDate) {
       setDeliveryDate(update.deliveryDate);
       setDeliveryMoveChoice(null);
@@ -421,8 +427,15 @@ export default function SalesDashboard() {
     }
     setChanging(sale.id); setError("");
     try {
-      const result = await api(`/api/admin/sales/${sale.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(update) });
+      const result = await api(`/api/admin/sales/${sale.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...update, ...(options.notifyCustomer ? { notifyCustomerOfCancellation: true } : {}) }) });
       setSales((current) => result.sales || current.map((item) => item.id === sale.id ? result.sale : item));
+      if (result.cancellationNotice?.status === "sent") setNotice(`Encomenda cancelada. Email de aviso enviado para ${result.cancellationNotice.email}.`);
+      else if (result.cancellationNotice?.status === "no_email") setNotice("Encomenda cancelada, mas não foi enviado email: este orçamento não tem um endereço de email registado.");
+      else if (result.cancellationNotice?.status === "failed") setNotice("Encomenda cancelada, mas não foi possível enviar o email de aviso.");
+      else if (options.allowDowngrade) setNotice("Encomenda cancelada. Não foi enviado email ao cliente.");
+      if (result.deliveryNotice?.status === "sent") setNotice(`Data de entrega confirmada. Email enviado para ${result.deliveryNotice.email}.`);
+      else if (result.deliveryNotice?.status === "no_email") setNotice("Data guardada, mas não foi enviado email: este orçamento não tem um endereço de email registado.");
+      else if (result.deliveryNotice?.status === "failed") setNotice("Data guardada, mas não foi possível enviar o email ao cliente. Verifique a configuração de email.");
       if (update.status === "confirmada" || update.saleDate) {
         const date = periodDate(result.sale || sale);
         setYear(date.slice(0, 4));
@@ -431,6 +444,12 @@ export default function SalesDashboard() {
       return true;
     } catch (failure) { setError(failure.message); return false; }
     finally { setChanging(""); }
+  }
+
+  async function confirmOrderCancellation() {
+    if (!cancelOrderPrompt || changing) return;
+    const { sale, update, notifyCustomer } = cancelOrderPrompt;
+    if (await updateWorkflow(sale, update, { allowDowngrade: true, notifyCustomer })) setCancelOrderPrompt(null);
   }
 
   async function chooseConfirmationPeriod(date) {
@@ -805,6 +824,16 @@ export default function SalesDashboard() {
 
           {error && <div role="alert" className="mt-5 flex items-start justify-between gap-3 rounded-2xl border border-red-100 bg-red-50 p-4 text-sm text-red-700"><p className="whitespace-pre-line">{error}</p><button type="button" aria-label="Fechar aviso" onClick={() => setError("")} className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full transition hover:bg-red-100"><IoCloseOutline className="text-xl" /></button></div>}
           {notice && <p role="status" className="mt-5 flex items-start gap-2 rounded-2xl bg-[#f5f5f7] p-4 text-sm text-[#424245]"><IoCheckmarkCircleOutline className="shrink-0 text-lg text-emerald-600" />{notice}</p>}
+
+          {cancelOrderPrompt && <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/30 p-4 backdrop-blur-sm" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !changing) setCancelOrderPrompt(null); }}>
+            <section data-admin-dialog="true" role="dialog" aria-modal="true" aria-labelledby="cancel-order-title" aria-describedby="cancel-order-description" className="admin-surface w-full max-w-md rounded-[28px] border border-white/70 bg-white p-6 shadow-[0_24px_80px_rgba(0,0,0,0.18)] sm:p-7">
+              <div className="flex items-start justify-between gap-4"><div><p className="text-[11px] font-semibold uppercase tracking-wider text-rose-700">Alterar estado da encomenda</p><h2 id="cancel-order-title" className="mt-2 text-xl font-semibold tracking-tight">Cancelar encomenda?</h2></div><button type="button" aria-label="Fechar" disabled={Boolean(changing)} onClick={() => setCancelOrderPrompt(null)} className="rounded-full p-2 text-[#86868b] hover:bg-[#f5f5f7] disabled:opacity-50"><IoCloseOutline /></button></div>
+              <p id="cancel-order-description" className="mt-3 text-sm leading-relaxed text-[#6e6e73]">A encomenda de <strong className="font-semibold text-[#1d1d1f]">{cancelOrderPrompt.sale.customerName}</strong> deixará de estar confirmada e passará para “{statusFor(quoteStatuses, cancelOrderPrompt.update.status).label}”.</p>
+              <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl border border-[#e5e5e7] bg-[#fafafa] p-4 text-sm text-[#424245]"><input type="checkbox" checked={cancelOrderPrompt.notifyCustomer} disabled={Boolean(changing)} onChange={(event) => setCancelOrderPrompt((current) => current ? { ...current, notifyCustomer: event.target.checked } : current)} className="mt-0.5 h-4 w-4 accent-sky-700" /><span><strong className="font-semibold text-[#1d1d1f]">Enviar email ao cliente</strong><span className="mt-1 block text-xs leading-relaxed text-[#6e6e73]">Só será enviado se marcar esta opção.</span></span></label>
+              {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
+              <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><button type="button" disabled={Boolean(changing)} onClick={() => setCancelOrderPrompt(null)} className="rounded-full border border-[#e5e5e7] px-5 py-3 text-sm font-semibold text-[#424245] hover:bg-[#f5f5f7] disabled:opacity-50">Manter encomenda</button><button type="button" disabled={Boolean(changing)} onClick={confirmOrderCancellation} className="rounded-full bg-rose-700 px-5 py-3 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-50">{changing ? "A guardar…" : "Cancelar encomenda"}</button></div>
+            </section>
+          </div>}
 
           {!loading && <div className="mt-3 flex flex-wrap items-center gap-2"><FollowUpAlerts onSaved={(updated) => setSales((current) => current.map((item) => item.id === updated.id ? { ...item, customerNotes: updated.customerNotes, updatedAt: updated.updatedAt } : item))} /></div>}
 

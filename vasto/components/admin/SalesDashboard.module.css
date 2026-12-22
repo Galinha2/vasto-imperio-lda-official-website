@@ -301,3 +301,7 @@
 :global([data-admin-theme="dark"]) .quoteIdentity>span{background:#20374c;color:#b4d9f5;border-color:#3a566f}
 :global([data-admin-theme="dark"]) .dashboard :global(.admin-quote-secondary)>:is(a,button){background:#29323d;color:#b8d9f4;border-color:#455365}
 :global([data-admin-theme="dark"]) .dashboard :global(.admin-quote-secondary)>:is(a,button):hover{background:#344356;border-color:#6685a5}
+
+.contactRequestedRow{--quote-accent:#ff5500!important}.contactRequestedRow>td{background:#fff1e6!important;border-top:1px solid #ffc797!important;border-bottom:1px solid #ffc797!important}.contactRequestedRow>td:first-child{box-shadow:inset 5px 0 #ff5500}.contactRequestedRow:hover>td{background:#ffe9d6!important}.contactRequestedGroup>td{background:#fff1e6!important}.contactRequestedGroup strong{color:#c84605!important}
+
+.contactRequestedRow{background:#fff1e6!important;border-color:#ffc797!important;border-left-color:#ff5500!important}

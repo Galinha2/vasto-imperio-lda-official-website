@@ -1,3 +1,4 @@
+import { savedProposalContact } from "../proposal-contact.mjs";
 import { prepareProposalProof, saveProposalProof, removeProposalProof, publicProof } from "./proposal-proof.mjs";
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
@@ -74,16 +75,17 @@ export function assertCurrentProposal(proposal, sales) {
     if (!sale || sale.mergedInto || sale.mergeArchived || !isDeepStrictEqual(item.identity, proposalIdentity(sale))) throw fail('O orçamento foi atualizado. Peça à nossa equipa uma nova ligação antes de avançar.', 409);
   }
 }
-export function publicProposal(proposal, sales) {
-  return { id: proposal.id, createdAt: proposal.createdAt, deliveryIncluded: proposal.deliveryIncluded, assemblyIncluded: proposal.assemblyIncluded,
+export function publicProposal(proposal, sales, profile = {}) {
+  return { id: proposal.id, confirmationEmailStatus: proposal.notificationDelivery?.['accept:customer']?.status || 'pending', createdAt: proposal.createdAt, deliveryIncluded: proposal.deliveryIncluded, assemblyIncluded: proposal.assemblyIncluded,
     iban: proposal.iban, email: proposal.recipient, accepted: proposal.accepted ? { ...proposal.accepted, proof: publicProof(proposal.accepted.proof) } : null, contact: proposal.contact,
-    quotes: proposal.quotes.map(item => { const sale = sales.find(sale => sale.id === item.saleId); return { ...item.quote, canAccept: !proposal.accepted && sale?.status === 'em_preparacao' && !sale.quoteNotSelected && !sale.portalAcceptance }; }) };
+    quotes: proposal.quotes.map(item => { const sale = sales.find(sale => sale.id === item.saleId); return { ...item.quote, contact: savedProposalContact(sale, proposal.recipient, profile), canAccept: !proposal.accepted && sale?.status === 'em_preparacao' && !sale.quoteNotSelected && !sale.portalAcceptance }; }) };
 }
 export async function getProposal(id, token, deps = {}) {
   const proposal = await authorizedProposal(id, token, deps);
   const sales = await (deps.proposalSales || repository.proposalSales)(proposal.quotes.map(item => item.saleId));
   assertCurrentProposal(proposal, sales);
-  return publicProposal(proposal, sales);
+  const profile = await (deps.proposalCustomerContact || repository.proposalCustomerContact)(sales[0]);
+  return publicProposal(proposal, sales, profile);
 }
 
 export function validateProposalAction(input) {
@@ -113,7 +115,8 @@ export function proposalAction(proposal, sales, input, now = new Date().toISOStr
   if (input.action === 'accept' && (sale.status === 'confirmada' || sale.quoteNotSelected || sale.portalAcceptance)) throw fail('Este orçamento já foi confirmado ou substituído. Contacte a nossa equipa.', 409);
   if (input.action === 'accept' && sale.quoteGroupId && sales.some(other => other.id !== sale.id && other.quoteGroupId === sale.quoteGroupId && other.status === 'confirmada')) throw fail('Outra versão deste orçamento já foi confirmada. Contacte a nossa equipa.', 409);
   if (input.action === 'accept' && !proof) throw fail('Anexe o comprovativo da transferência para concluir a adjudicação.');
-  const event = { ...input, at: now, proposalId: proposal.id, ...(input.action === 'accept' ? {
+  const noteId = randomUUID();
+  const event = { ...input, noteId, at: now, proposalId: proposal.id, ...(input.action === 'accept' ? {
     proof, total: selected.quote.total, dueNow: input.paymentMethod === 'phased' ? selected.quote.deposit : selected.quote.total,
     dueAfterDelivery: input.paymentMethod === 'phased' ? selected.quote.balance : 0,
     iban: proposal.iban, deliveryIncluded: proposal.deliveryIncluded, assemblyIncluded: proposal.assemblyIncluded,
@@ -124,7 +127,7 @@ export function proposalAction(proposal, sales, input, now = new Date().toISOStr
   const updated = { ...sale, updatedAt: now, ...(input.action === 'accept' ? {
     status: 'confirmada', quoteNotSelected: false, saleDate: sale.saleDate || dateInLisbon(), portalAcceptance: event,
   } : { portalContactRequest: event }), customerNotes: [...(sale.customerNotes || []), {
-    id: randomUUID(), category: input.action === 'contact' ? 'contactos' : 'geral', text: noteText,
+    id: noteId, category: input.action === 'contact' ? 'contactos' : 'geral', text: noteText,
     createdAt: now, followUpDate: input.action === 'contact' ? dateInLisbon() : '',
   }] };
   const changes = [{ id: sale.id, expected: sale, next: updated }];

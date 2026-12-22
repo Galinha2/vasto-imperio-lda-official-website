@@ -25,7 +25,10 @@ export async function POST(request, { params }) {
     let body; try { body = JSON.parse(raw); } catch { return NextResponse.json({ error: 'Pedido inválido.' }, { status: 400, headers: proposalHeaders }); }
     const { id, token } = await params;
     const result = await submitProposal(id, token, body, {}, proofFile);
-    await notifyProposalAction(result.event, result.data);
+    try {
+      const delivery = await notifyProposalAction(result.event, result.data, { action: body.action, proposalUrl: `https://www.vastoimperio.pt/proposta/${id}/${token}` });
+      if (delivery.customer) result.data.confirmationEmailStatus = delivery.customer.status;
+    } catch { console.error('[proposal-notification] A resposta está guardada; não foi possível preparar os emails.'); }
     return NextResponse.json(result.data, { headers: proposalHeaders });
   } catch (error) { return errorResponse(error); }
 }

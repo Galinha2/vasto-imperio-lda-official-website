@@ -65,3 +65,67 @@ export async function commitProposal(expected, next, changes) {
   for (const change of changes) await writeJson(path.join(directory(), `${change.id}.json`), change.next);
   await writeJson(path.join(directory(), `proposal-${expected.id}.json`), next);
 }
+
+// Read only this customer's profile; consult earlier quotes only for missing contact data.
+export async function proposalCustomerContact(sale) {
+  const { sameQuoteCustomer } = await import('./quote-groups.mjs');
+  const { listCustomerProfiles } = await import('./store.mjs');
+  const hasNif = /^\d{9}$/.test(sale.nif || '');
+  const match = other => hasNif ? other.nif === sale.nif : sameQuoteCustomer(sale, other);
+  let profiles;
+  if (storageMode() === 'cloud') {
+    const value = hasNif ? sale.nif : `"${String(sale.customerName || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+    profiles = await cloud(`admin_customers?record->>${hasNif ? 'nif' : 'name'}=eq.${encodeURIComponent(value)}&select=record&order=updated_at.desc&limit=1`).catch(() => []);
+  } else profiles = (await listCustomerProfiles()).filter(row => match({ ...row.record, customerName: row.record.name }));
+  const profile = profiles?.[0]?.record || {};
+  const result = { ...profile };
+  const details = sale.orderDetails || {};
+  if ((result.phone || details.telefone || sale.customerPhone) && (result.email || details.email)) return result;
+  let related;
+  if (storageMode() === 'cloud') {
+    const value = hasNif ? sale.nif : `"${String(sale.customerName || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+    related = await cloud(`admin_sales?record->>${hasNif ? 'nif' : 'customerName'}=eq.${encodeURIComponent(value)}&select=phone:record->>customerPhone,storedPhone:record->orderDetails->>telefone,email:record->orderDetails->>email&order=uploaded_at.desc&limit=10`);
+  } else related = (await listSales()).filter(match).map(row => ({ phone: row.customerPhone, details: row.orderDetails }));
+  for (const previous of related) { result.phone ||= previous.details?.telefone || previous.storedPhone || previous.phone || ''; result.email ||= previous.details?.email || previous.email || ''; }
+  return result;
+}
+
+export async function markProposalContactHandled(id, requestedAt) {
+  return withProposalMutation(async () => {
+    const [sale] = await proposalSales([id]);
+    if (!sale?.portalContactRequest || sale.portalContactRequest.at !== requestedAt) throw fail('O pedido de contacto foi alterado. Atualize a página.', 409);
+    if (sale.portalContactRequest.handledAt) return sale;
+    const now = new Date().toISOString();
+    const contact = sale.portalContactRequest;
+    const next = { ...sale, updatedAt: now, portalContactRequest: { ...contact, handledAt: now }, customerNotes: (sale.customerNotes || []).map(note => note.id === contact.noteId || (!contact.noteId && note.createdAt === contact.at && note.category === 'contactos') ? { ...note, followUpCompletedAt: now } : note) };
+    if (storageMode() === 'cloud') {
+      const rows = await cloud(`admin_sales?id=eq.${id}&record->>updatedAt=eq.${encodeURIComponent(sale.updatedAt)}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ record: next }) });
+      if (!rows.length) throw fail('O orçamento foi alterado. Atualize a página.', 409);
+    } else await writeJson(path.join(directory(), `${id}.json`), next);
+    return next;
+  });
+}
+
+export async function claimProposalMail(id, action, channel, retryFailed = false) {
+  return withProposalMutation(async () => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const proposal = await readProposal(id);
+      if (!proposal || !(action === 'accept' ? proposal.accepted : proposal.contact)) return null;
+      const key = `${action}:${channel}`, previous = proposal.notificationDelivery?.[key];
+      if (previous && previous.status !== 'pending' && !(previous.status === 'failed' && retryFailed)) return null;
+      const claim = { status: 'sending', attemptId: randomUUID(), at: new Date().toISOString() };
+      const next = {...proposal, notificationDelivery:{...proposal.notificationDelivery,[key]:claim}};
+      try { await commitProposal(proposal,next,[]); return claim; } catch(error){if(error.status!==409||attempt===2)throw error;}
+    }
+  });
+}
+export async function finishProposalMail(id, action, channel, claim, status, messageId = '') {
+  return withProposalMutation(async () => {
+    for (let attempt=0;attempt<3;attempt++) {
+      const proposal=await readProposal(id),key=`${action}:${channel}`;
+      if(proposal?.notificationDelivery?.[key]?.attemptId!==claim.attemptId || proposal.notificationDelivery[key].status!=='sending')return;
+      const next={...proposal,notificationDelivery:{...proposal.notificationDelivery,[key]:{...claim,status,finishedAt:new Date().toISOString(),messageId}}};
+      try{await commitProposal(proposal,next,[]);return;}catch(error){if(error.status!==409||attempt===2)throw error;}
+    }
+  });
+}

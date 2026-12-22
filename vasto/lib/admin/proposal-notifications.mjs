@@ -1,24 +1,60 @@
 import nodemailer from 'nodemailer';
-import { signedEmail } from '../email/signature.mjs';
-import { sendMailWithSentCopy } from '../email/send-with-sent-copy.mjs';
-import { proposalCurrency as money } from '../proposal-terms.mjs';
-import { notifyAdminPush } from './push.mjs';
+import sharp from 'sharp';
+import {readFile} from 'node:fs/promises';
+import path from 'node:path';
+import {sendMailWithSentCopy} from '../email/send-with-sent-copy.mjs';
+import {proposalConfirmationEmail} from '../email/proposal-confirmation.mjs';
+import {notifyAdminPush} from './push.mjs';
+import {readProposal,claimProposalMail,finishProposalMail} from './proposal-store.mjs';
+import {readProposalProof} from './proposal-proof.mjs';
 
-// A notification failure never rolls back the customer's recorded decision.
-export async function notifyProposalAction(event, proposal, deps = {}) {
-  if (!event) return;
-  const accepted = event.action === 'accept';
-  const quote = proposal.quotes.find(quote => quote.saleId === event.saleId);
-  const label = quote?.number ? `Orçamento #${quote.number}` : 'Orçamento';
-  const message = `${accepted ? 'Nova adjudicação' : 'Pedido de contacto'} · ${label}\n\nCliente: ${quote?.customerName || ''}\nNome: ${event.name}\nEmail: ${event.email}\nTelefone: ${event.phone || 'Não indicado'}\n${accepted ? `\nModalidade: ${event.paymentMethod === 'phased' ? 'Faseado (1/3 + 2/3)' : 'Pronto pagamento'}\nTotal: ${money.format(event.total)}\nNa adjudicação: ${money.format(event.dueNow)}\nApós entrega: ${money.format(event.dueAfterDelivery)}\nComprovativo: ${event.proof?.name || "Não anexado"}\nPagamento por verificar.\n` : ''}${event.notes ? `\nObservações: ${event.notes}\n` : ''}\nConsultar no painel: https://www.vastoimperio.pt/admin?orcamento=${event.saleId}`;
-  try {
-    await (deps.push || notifyAdminPush)({ type: 'sale', id: `${proposal.id}-${event.action}`, saleId: event.saleId, title: accepted ? 'Nova adjudicação · Vasto Império' : 'Pedido de contacto · Vasto Império', body: `${quote?.customerName}: ${accepted ? 'adjudicou a proposta' : 'pediu para ser contactado'}.` });
-  } catch { console.error('[proposal-notification] Não foi possível enviar a notificação push.'); }
-  try {
-    if (!["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS"].every(key => process.env[key])) return;
-    const transport = nodemailer.createTransport({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT), secure: Number(process.env.SMTP_PORT) === 465, auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } });
-    await (deps.send || sendMailWithSentCopy)(transport, { from: process.env.SMTP_USER, to: process.env.RECEIVER_EMAIL || 'geral@vastoimperio.pt', replyTo: event.email,
-      subject: `${accepted ? 'Adjudicação' : 'Pedido de contacto'} · ${label}`, ...(() => { const body = signedEmail(message); return { ...body, html: body.html.replaceAll("cid:vasto-signature-logo", "https://www.vastoimperio.pt/logo.png") }; })(),
-    });
-  } catch { console.error('[proposal-notification] A resposta está guardada no admin, mas o aviso por email falhou.'); }
+// Claims prevent duplicate emails after double-clicks or a retried HTTP response.
+// A failed internal notification never prevents the separate customer confirmation.
+export async function notifyProposalAction(event, dto, deps = {}) {
+  const env=deps.env||process.env;
+  const action=deps.action||event?.action;
+  if(!['accept','contact'].includes(action))return {};
+  if(event){try{await(deps.push||notifyAdminPush)({type:'sale',id:`${dto.id}-${action}`,saleId:event.saleId,title:action==='accept'?'Nova adjudicação · Vasto Império':'Contacto solicitado · Vasto Império',body:`${dto.quotes.find(q=>q.saleId===event.saleId)?.customerName}: ${action==='accept'?'adjudicou a proposta':'pediu para ser contactado'}.`});}catch{console.error('[proposal-notification] O aviso push falhou.');}}
+  if(!['SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASS'].every(key=>env[key]))return {};
+  const stored=await(deps.readProposal||readProposal)(dto.id);
+  const received=action==='accept'?stored?.accepted:stored?.contact;
+  if(!received)return {};
+  const requested=deps.channel?[deps.channel]:action==='accept'?['admin','customer']:['admin'];
+  const channels=requested.filter(channel=>{const state=stored.notificationDelivery?.[`${action}:${channel}`]?.status;return !state||state==='pending'||(state==='failed'&&deps.retryFailed);});
+  const statuses=Object.fromEntries(requested.filter(channel=>!channels.includes(channel)).map(channel=>[channel,stored.notificationDelivery[`${action}:${channel}`]]));
+  if(!channels.length)return statuses;
+  const transport=deps.transport||nodemailer.createTransport({host:env.SMTP_HOST,port:Number(env.SMTP_PORT),secure:Number(env.SMTP_PORT)===465,auth:{user:env.SMTP_USER,pass:env.SMTP_PASS},connectionTimeout:10000,greetingTimeout:10000,socketTimeout:20000});
+  const attachments=[];
+  const logo=await(deps.readLogo||(()=>readFile(path.join(process.cwd(),'public','logo.png'))))();
+  attachments.push({filename:'vasto-imperio.png',content:logo,contentType:'image/png',cid:'vasto-signature-logo',contentDisposition:'inline'});
+  let preview=false;
+  if(action==='accept'&&received.proof){
+    const {buffer,proof}=await(deps.readProof||readProposalProof)(received.proof);
+    attachments.push({filename:proof.name,content:buffer,contentType:proof.contentType,contentDisposition:'attachment'});
+    if(proof.contentType.startsWith('image/')){
+      try{const content=await sharp(buffer).rotate().resize({width:1100,withoutEnlargement:true}).flatten({background:'#ffffff'}).jpeg({quality:85}).toBuffer();attachments.push({filename:'comprovativo-preview.jpg',content,contentType:'image/jpeg',cid:'vasto-proof-preview',contentDisposition:'inline'});preview=true;}catch{/* The original remains attached even if a preview cannot be generated. */}
+    }
+  }
+  await Promise.all(channels.map(async audience=>{
+    const key=`${action}:${audience}`;
+    try{
+      const claim=await(deps.claim||claimProposalMail)(dto.id,action,audience,!!deps.retryFailed);
+      if(!claim){statuses[audience]=stored.notificationDelivery?.[key]||{status:'sending'};return;}
+      try{
+        const body=proposalConfirmationEmail(received,dto,audience,{preview,proposalUrl:deps.proposalUrl||''});
+        const quote=dto.quotes.find(q=>q.saleId===received.saleId);
+        const suffix=quote?.number?` · #${quote.number}`:'';
+        const delivery=await(deps.send||sendMailWithSentCopy)(transport,{from:env.SMTP_USER,to:audience==='admin'?(env.RECEIVER_EMAIL||'geral@vastoimperio.pt'):received.email,replyTo:audience==='admin'?received.email:'geral@vastoimperio.pt',subject:audience==='customer'?`Confirmação da encomenda${suffix} · Obrigado pela confiança`:`${action==='accept'?'Adjudicação recebida':'Contacto solicitado'}${suffix} · Vasto Império`,...body,attachments});
+        if(Array.isArray(delivery.accepted)&&!delivery.accepted.length)throw Object.assign(new Error('Destinatário recusado.'),{responseCode:550});
+        await(deps.finish||finishProposalMail)(dto.id,action,audience,claim,'sent',delivery.messageId||'');
+        statuses[audience]={status:'sent'};
+      }catch(error){
+        const status=Number(error.responseCode)>=400||['EAUTH','ECONNECTION','ENOTFOUND','ECONNREFUSED'].includes(error.code)?'failed':'unknown';
+        await(deps.finish||finishProposalMail)(dto.id,action,audience,claim,status);
+        statuses[audience]={status};
+        console.error('[proposal-notification]',audience,status);
+      }
+    }catch{statuses[audience]={status:'unknown'};console.error('[proposal-notification] Não foi possível atualizar o estado do email.');}
+  }));
+  return statuses;
 }

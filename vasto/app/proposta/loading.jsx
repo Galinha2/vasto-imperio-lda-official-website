@@ -15,8 +15,8 @@ export default function ProposalLoading() {
             <span className={s.line} />
             <span className={s.shortLine} />
             <svg viewBox="0 0 140 70" fill="none">
-              <path d="M18 61V10M70 61V10M122 61V10" stroke="#8a9b84" strokeWidth="4" strokeLinecap="round" />
-              <path d="M18 19H122M18 39H122M18 59H122" stroke="#d94917" strokeWidth="3" strokeLinecap="round" />
+              <path d="M18 61V10M70 61V10M122 61V10" stroke="#0879c0" strokeWidth="4" strokeLinecap="round" />
+              <path d="M18 19H122M18 39H122M18 59H122" stroke="#ff5500" strokeWidth="3" strokeLinecap="round" />
               <path d="M20 21L68 37M72 41L120 57M20 41L68 57M72 21L120 37" stroke="#d8decf" strokeWidth="2" />
             </svg>
             <span className={s.documentFooter} />

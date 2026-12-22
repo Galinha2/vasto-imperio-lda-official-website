@@ -305,3 +305,4 @@
 .contactRequestedRow{--quote-accent:#ff5500!important}.contactRequestedRow>td{background:#fff1e6!important;border-top:1px solid #ffc797!important;border-bottom:1px solid #ffc797!important}.contactRequestedRow>td:first-child{box-shadow:inset 5px 0 #ff5500}.contactRequestedRow:hover>td{background:#ffe9d6!important}.contactRequestedGroup>td{background:#fff1e6!important}.contactRequestedGroup strong{color:#c84605!important}
 
 .contactRequestedRow{background:#fff1e6!important;border-color:#ffc797!important;border-left-color:#ff5500!important}
+.reviewPendingRow{--quote-accent:#e9a324!important;background:#fffbef!important;border-color:#f5d48e!important}.reviewPendingRow>td{background:#fffbef!important;border-top:1px solid #f5d48e!important;border-bottom:1px solid #f5d48e!important}.reviewPendingRow>td:first-child{box-shadow:inset 5px 0 #e9a324}.reviewPendingRow:hover>td{background:#fff5da!important}

@@ -55,7 +55,9 @@ test('request contact and acceptance preserve payment and delivery states and ar
  assert.equal(requested.changes[0].next.customerNotes[0].category, 'contactos');
  assert.ok(requested.changes[0].next.customerNotes[0].followUpDate);
  const accepted = transitionWithProof(requested.proposal, [requested.changes[0].next], validateProposalAction(acceptance));
- assert.equal(accepted.changes[0].next.status, 'confirmada');
+ assert.equal(accepted.changes[0].next.status, 'em_preparacao');
+ assert.equal(accepted.proposal.accepted.review.status, 'pending');
+ assert.equal(accepted.changes[0].next.saleDate, undefined);
  assert.equal(accepted.changes[0].next.paymentStatus, 'por_pagar');
  assert.equal(accepted.changes[0].next.deliveryStatus, 'por_entregar');
  assert.equal(accepted.proposal.accepted.dueNow, 493.18);
@@ -64,15 +66,16 @@ test('request contact and acceptance preserve payment and delivery states and ar
  assert.equal(transitionWithProof(accepted.proposal, [accepted.changes[0].next], validateProposalAction(acceptance)).repeated, true);
  assert.throws(() => transitionWithProof(accepted.proposal, [accepted.changes[0].next], validateProposalAction({...acceptance,paymentMethod:'full'})), {status:409});
 });
-test('accepting one version selects it and excludes alternatives without adding their totals', () => {
+test('submitting one version reserves the request without excluding alternatives before admin approval', () => {
  const group = 'a3276e10-dcee-40c3-85f4-a7b9c9b88521';
  const first = {...sale, quoteGroupId:group};
  const second = {...sale, id:'b'.repeat(64), total:2000, quoteGroupId:group};
  const result = transitionWithProof(proposalFor([first,second]), [first,second], validateProposalAction({...acceptance,paymentMethod:'full'}));
  assert.equal(result.proposal.accepted.total,1479.53);
  assert.equal(result.proposal.accepted.dueNow,1479.53);
- assert.equal(result.changes[1].next.quoteNotSelected,true);
- assert.equal(result.changes[1].next.status,'em_preparacao');
+ assert.equal(result.changes.length,1);
+ assert.equal(second.quoteNotSelected,undefined);
+ assert.equal(result.proposal.accepted.review.status,'pending');
 });
 test('revised totals, drawings, deleted quotes and quotes outside the proposal cannot be accepted', () => {
  const proposal = proposalFor();
@@ -157,7 +160,7 @@ test('cloud adapter commits receipt and sale changes together, retries CAS and s
   assert.ok((await submitWithProof(created.proposal.id,created.token,acceptance)).event);
   assert.equal((await submitWithProof(created.proposal.id,created.token,acceptance)).event,null);
   assert.equal(commits,1); assert.equal(uploads,1);
-  assert.equal(rawSale.status,'confirmada'); assert.equal(rawSale.paymentStatus,'por_pagar');
+  assert.equal(rawSale.status,'em_preparacao');assert.equal(rawSale.portalAcceptance.review.status,'pending'); assert.equal(rawSale.paymentStatus,'por_pagar');
   assert.equal(stored.accepted.dueNow,493.18);
  } finally { globalThis.fetch = previousFetch; delete process.env.SUPABASE_URL; delete process.env.SUPABASE_SERVICE_ROLE_KEY; }
 });

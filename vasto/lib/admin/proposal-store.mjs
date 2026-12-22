@@ -110,7 +110,9 @@ export async function claimProposalMail(id, action, channel, retryFailed = false
   return withProposalMutation(async () => {
     for (let attempt = 0; attempt < 3; attempt++) {
       const proposal = await readProposal(id);
-      if (!proposal || !(action === 'accept' ? proposal.accepted : proposal.contact)) return null;
+      if (!proposal || !(action === 'contact' ? proposal.contact : proposal.accepted)) return null;
+      if (action === 'accept' && proposal.accepted?.review?.status !== 'pending') return null;
+      if (action === 'approved' && (channel !== 'customer' || proposal.accepted?.review?.status !== 'approved')) return null;
       const key = `${action}:${channel}`, previous = proposal.notificationDelivery?.[key];
       if (previous && previous.status !== 'pending' && !(previous.status === 'failed' && retryFailed)) return null;
       const claim = { status: 'sending', attemptId: randomUUID(), at: new Date().toISOString() };

@@ -16,7 +16,7 @@ delete process.env.SUPABASE_URL;delete process.env.SUPABASE_SERVICE_ROLE_KEY;del
 const sale={id:'a'.repeat(64),customerName:'Empresa Exemplo',nif:'123456789',status:'em_preparacao',paymentStatus:'por_pagar',deliveryStatus:'por_entregar',subtotal:1202.87,vat:276.66,total:1479.53,issuedAt:'2026-12-22',updatedAt:'2026-12-22T10:00:00.000Z',uploadedAt:'2026-12-22T10:00:00.000Z',orderDetails:{email:'geral@example.com'}};
 const pdf=Buffer.from('%PDF-1.4\n%%EOF');
 const receipt={id:'10000000-0000-4000-8000-000000000001',name:'comprovativo.pdf',contentType:'application/pdf',size:pdf.length,storagePath:'10000000-0000-4000-8000-000000000002/10000000-0000-4000-8000-000000000001.pdf'};
-const event={action:'accept',saleId:sale.id,name:'Maria <script>',email:'maria@example.com',phone:'+351 912 345 678',paymentMethod:'phased',total:1479.53,dueNow:493.18,dueAfterDelivery:986.35,notes:'Ligar de manhã.',proof:receipt,at:'2026-12-22T10:00:00.000Z'};
+const event={action:'accept',review:{status:'pending'},saleId:sale.id,name:'Maria <script>',email:'maria@example.com',phone:'+351 912 345 678',paymentMethod:'phased',total:1479.53,dueNow:493.18,dueAfterDelivery:986.35,notes:'Ligar de manhã.',proof:receipt,at:'2026-12-22T10:00:00.000Z'};
 const dto={id:'10000000-0000-4000-8000-000000000002',quotes:[{saleId:sale.id,customerName:sale.customerName,number:'1234'}]};
 const env={SMTP_HOST:'smtp.example.com',SMTP_PORT:'465',SMTP_USER:'vendas@example.com',SMTP_PASS:'test-password',RECEIVER_EMAIL:'geral@example.com'};
 async function mailHarness(options={}){
@@ -63,11 +63,11 @@ test('mail claims serialize parallel attempts, preserve sent status and require 
  assert.equal(await claimProposalMail(original.id,'accept','admin'),null);assert.ok(await claimProposalMail(original.id,'accept','admin',true));
 });
 test('customer confirmations contain the correct invoice timing and escape editable contact data',()=>{
- const phased=proposalConfirmationEmail(event,dto,'customer');
+ const phased=proposalConfirmationEmail({...event,action:'approved'},dto,'customer');
  assert.ok(phased.text.includes('após a liquidação do último pagamento'));
  assert.ok(phased.html.includes('Maria &lt;script&gt;'));assert.ok(!phased.html.includes('Maria <script>'));
- const full=proposalConfirmationEmail({...event,paymentMethod:'full',dueNow:1479.53,dueAfterDelivery:0},dto,'customer');
- assert.ok(full.text.includes('Após validação da transferência, enviaremos a sua fatura.'));
+ const full=proposalConfirmationEmail({...event,action:'approved',paymentMethod:'full',dueNow:1479.53,dueAfterDelivery:0},dto,'customer');
+ assert.ok(full.text.includes('Enviaremos a sua fatura após esta confirmação.'));
  assert.ok(!full.text.includes('após a liquidação do último pagamento'));
 });
 test('both emails contain the original PDF receipt and customer confirmation is not sent to another company contact',async()=>{
@@ -77,16 +77,34 @@ test('both emails contain the original PDF receipt and customer confirmation is 
  for(const message of h.messages){const attachment=message.attachments.find(file=>file.contentDisposition==='attachment');assert.deepEqual(attachment.content,pdf);assert.equal(attachment.filename,'comprovativo.pdf');const compiled=await nodemailer.createTransport({streamTransport:true,buffer:true}).sendMail(message);const mime=compiled.message.toString();assert.ok(mime.includes('Content-Type: application/pdf'));assert.ok(mime.includes('Content-Disposition: attachment;'));assert.ok(!message.html.includes('/api/admin/proposals/'));}
  await notifyProposalAction(null,dto,{...h.deps,action:'accept'});assert.equal(h.messages.length,2);assert.equal(h.reads,1,'already sent confirmations must not reload the bank receipt');
 });
-test('image receipts are attached and included as an inline preview in both emails',async()=>{
+test('image receipts are attached to the acknowledgement and shown inline in the internal review email',async()=>{
  const image=await sharp({create:{width:12,height:12,channels:3,background:'white'}}).png().toBuffer();
  const h=await mailHarness({image,event:{proof:{...receipt,name:'comprovativo.png',contentType:'image/png'}}});
  await notifyProposalAction(event,dto,h.deps);
- for(const message of h.messages){assert.ok(message.html.includes('cid:vasto-proof-preview'));assert.ok(message.attachments.some(file=>file.cid==='vasto-proof-preview'));assert.ok(message.attachments.some(file=>file.filename==='comprovativo.png'&&file.contentDisposition==='attachment'));}
+ for(const message of h.messages){if(message.to===env.RECEIVER_EMAIL){assert.ok(message.html.includes('cid:vasto-proof-preview'));assert.ok(message.attachments.some(file=>file.cid==='vasto-proof-preview'));}assert.ok(message.attachments.some(file=>file.filename==='comprovativo.png'&&file.contentDisposition==='attachment'));}
 });
 test('customer confirmation still sends if the internal email fails, without resending accepted messages on copy failure',async()=>{
  const h=await mailHarness({failAdmin:true});const status=await notifyProposalAction(event,dto,h.deps);
  assert.equal(status.admin.status,'failed');assert.equal(status.customer.status,'sent');
  await notifyProposalAction(null,dto,{...h.deps,action:'accept'});assert.equal(h.messages.length,2);
+});
+test('receipt acknowledgement never announces acceptance and the final mail is gated by admin approval',async()=>{
+ const h=await mailHarness({event:{review:{status:'pending'}}});
+ await notifyProposalAction(event,dto,h.deps);
+ const acknowledgement=h.messages.find(message=>message.to===event.email);
+ assert.ok(acknowledgement.subject.includes('Em análise'));
+ assert.ok(acknowledgement.text.includes('Vamos analisar os dados enviados'));
+ assert.ok(!acknowledgement.text.includes('A sua encomenda foi aceite'));
+ await notifyProposalAction(null,dto,{...h.deps,action:'approved'});
+ assert.equal(h.messages.length,2,'there must be no final acceptance email before approval');
+ h.stored.accepted.review={status:'approved',at:'2026-12-23T10:00:00Z'};
+ await notifyProposalAction(null,dto,{...h.deps,action:'approved'});
+ assert.equal(h.messages.length,3);const approval=h.messages[2];
+ assert.equal(approval.to,event.email);assert.ok(approval.subject.includes('Encomenda aceite'));
+ assert.ok(approval.text.includes('estamos a começar a prepará-la'));assert.ok(approval.text.includes('combinar a data'));
+ assert.equal(approval.attachments.filter(file=>file.contentDisposition==='attachment').length,0);
+ await notifyProposalAction(null,dto,{...h.deps,action:'approved'});assert.equal(h.messages.length,3);
+ await notifyProposalAction(null,dto,{...h.deps,action:'accept',retryFailed:true});assert.equal(h.messages.length,3,'no stale acknowledgement after approval');
 });
 test('contact requests send an internal notification only',async()=>{
  const h=await mailHarness();await notifyProposalAction({...event,action:'contact'},dto,h.deps);

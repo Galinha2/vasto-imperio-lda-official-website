@@ -1,4 +1,5 @@
 "use client";
+import { pendingProposalReview } from "@/lib/proposal-review-status.mjs";
 import { pendingProposalContact } from "@/lib/proposal-contact.mjs";
 import ProposalStatus from "./ProposalStatus";
 import { commissionBalance } from "@/lib/admin/commission-balance.mjs";
@@ -1035,10 +1036,10 @@ export default function SalesDashboard() {
                       <Fragment key={sale.id}>
                         {(groupBySale.get(sale.id).sales[0].id === sale.id || (expandedQuoteGroups[groupBySale.get(sale.id).id] !== false)) && <>
 
-                        {quoteGroup.sales.length > 1 && quoteGroup.sales[0].id === sale.id && <tr className={`${styles.groupHeading} ${quoteGroup.sales.some(pendingProposalContact) ? styles.contactRequestedGroup : ""}`}><td colSpan={7}>
+                        {quoteGroup.sales.length > 1 && quoteGroup.sales[0].id === sale.id && <tr className={`${styles.groupHeading} ${(quoteGroup.sales.some(pendingProposalContact) || quoteGroup.sales.some(pendingProposalReview)) ? styles.contactRequestedGroup : ""}`}><td colSpan={7}>
                           <button type="button" aria-expanded={(expandedQuoteGroups[quoteGroup.id] !== false)} onClick={() => setExpandedQuoteGroups((current) => ({ ...current, [quoteGroup.id]: current[quoteGroup.id] === false }))} className={styles.groupToggle}>
                             <span className={styles.groupIcon}><IoDocumentTextOutline aria-hidden="true" /></span>
-                            <span className={styles.groupTitle}><strong>{sale.customerName}</strong><span>{quoteGroup.sales.some(pendingProposalContact) ? "● Contacto solicitado · " : ""}{quoteGroup.sales.length} orçamentos neste grupo · {(expandedQuoteGroups[quoteGroup.id] !== false) ? "Todos visíveis abaixo" : "Apenas a primeira versão visível"}</span></span>
+                            <span className={styles.groupTitle}><strong>{sale.customerName}</strong><span>{quoteGroup.sales.some(pendingProposalReview) ? "● Adjudicação em análise · " : quoteGroup.sales.some(pendingProposalContact) ? "● Contacto solicitado · " : ""}{quoteGroup.sales.length} orçamentos neste grupo · {(expandedQuoteGroups[quoteGroup.id] !== false) ? "Todos visíveis abaixo" : "Apenas a primeira versão visível"}</span></span>
                             <span className={styles.groupToggleLabel}>{(expandedQuoteGroups[quoteGroup.id] !== false) ? "Mostrar apenas a primeira" : `Ver todos os ${quoteGroup.sales.length} orçamentos`}</span>
                             <IoChevronDownOutline aria-hidden="true" className={`${styles.groupChevron} ${(expandedQuoteGroups[quoteGroup.id] !== false) ? styles.groupChevronOpen : ""}`} />
                           </button>
@@ -1076,7 +1077,7 @@ export default function SalesDashboard() {
                             setQuoteCombination({ sourceId, targetId: sale.id });
                           }}
                           style={{ "--quote-accent": sale.quoteNotSelected ? "#94a3b8" : isResolved(sale) ? "#10b981" : sale.status === "confirmada" ? "#1687f8" : "#f05252" }}
-                          className={`${styles.quoteRow} ${pendingProposalContact(sale) ? styles.contactRequestedRow : ""} ${quoteGroup.sales.length > 1 ? styles.versionMember : ""} ${quoteGroup.sales.length > 1 && (expandedQuoteGroups[quoteGroup.id] !== false) ? styles.versionEntering : ""} ${quoteDropTarget === sale.id ? "outline-2 -outline-offset-2 outline-[#0879c0] bg-sky-50 " : ""}cursor-pointer transition ${sale.quoteNotSelected ? "text-slate-500" : ""}`}>
+                          className={`${styles.quoteRow} ${pendingProposalContact(sale) ? styles.contactRequestedRow : ""} ${pendingProposalReview(sale) ? styles.reviewPendingRow : ""} ${quoteGroup.sales.length > 1 ? styles.versionMember : ""} ${quoteGroup.sales.length > 1 && (expandedQuoteGroups[quoteGroup.id] !== false) ? styles.versionEntering : ""} ${quoteDropTarget === sale.id ? "outline-2 -outline-offset-2 outline-[#0879c0] bg-sky-50 " : ""}cursor-pointer transition ${sale.quoteNotSelected ? "text-slate-500" : ""}`}>
                           <td className="px-3 py-5">
                             <div className={styles.quoteIdentity}><IoDocumentTextOutline aria-hidden="true"/><span>{sale.quoteNumber ? `Orçamento #${sale.quoteNumber}` : "Orçamento"}</span><time>{dateLabel(sale.issuedAt)}</time></div>
                             <div className={styles.customerHeading}>
@@ -1087,7 +1088,7 @@ export default function SalesDashboard() {
                             </div>
                             {quoteGroup.sales.length > 1 && <span className={styles.versionBadge}>Versão {quoteGroup.sales.indexOf(sale) + 1} de {quoteGroup.sales.length}{sale.quoteNumber ? ` · Orçamento ${sale.quoteNumber}` : ""}</span>}
 
-                            <ProposalStatus sale={sale} onSaved={(updated) => setSales(current => current.map(item => item.id === updated.id ? updated : item))} />
+                            <ProposalStatus sale={sale} onSaved={(updated, related = []) => setSales(current => current.map(item => related.find(row => row.id === item.id) || (item.id === updated.id ? updated : item)))} />
                             {(sale.quoteDetails || sale.orderDetails?.detalhes) && <p className={styles.quoteDescription} title={sale.quoteDetails || sale.orderDetails?.detalhes}>{sale.quoteDetails || sale.orderDetails?.detalhes}</p>}
 
                             <p className={styles.quoteReference} title={sale.fileName}>{sale.nif ? `NIF ${sale.nif}` : "Sem NIF indicado"}{sale.emailSentAt ? " · Email enviado" : ""}</p>

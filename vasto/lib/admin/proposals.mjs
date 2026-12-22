@@ -1,3 +1,5 @@
+import { proposalReviewStatus } from "../proposal-review-status.mjs";
+import { withProposalArticleImages } from "./proposal-article-images.mjs";
 import { savedProposalContact } from "../proposal-contact.mjs";
 import { prepareProposalProof, saveProposalProof, removeProposalProof, publicProof } from "./proposal-proof.mjs";
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
@@ -76,9 +78,9 @@ export function assertCurrentProposal(proposal, sales) {
   }
 }
 export function publicProposal(proposal, sales, profile = {}) {
-  return { id: proposal.id, confirmationEmailStatus: proposal.notificationDelivery?.['accept:customer']?.status || 'pending', createdAt: proposal.createdAt, deliveryIncluded: proposal.deliveryIncluded, assemblyIncluded: proposal.assemblyIncluded,
-    iban: proposal.iban, email: proposal.recipient, accepted: proposal.accepted ? { ...proposal.accepted, proof: publicProof(proposal.accepted.proof) } : null, contact: proposal.contact,
-    quotes: proposal.quotes.map(item => { const sale = sales.find(sale => sale.id === item.saleId); return { ...item.quote, contact: savedProposalContact(sale, proposal.recipient, profile), canAccept: !proposal.accepted && sale?.status === 'em_preparacao' && !sale.quoteNotSelected && !sale.portalAcceptance }; }) };
+  return { id: proposal.id, confirmationEmailStatus: proposal.notificationDelivery?.['accept:customer']?.status || 'pending', approvalEmailStatus: proposal.notificationDelivery?.['approved:customer']?.status || 'pending', createdAt: proposal.createdAt, deliveryIncluded: proposal.deliveryIncluded, assemblyIncluded: proposal.assemblyIncluded,
+    iban: proposal.iban, email: proposal.recipient, accepted: proposal.accepted ? { ...proposal.accepted, proof: publicProof(proposal.accepted.proof), review: { status: proposalReviewStatus(proposal.accepted), at: proposal.accepted.review?.at || null } } : null, contact: proposal.contact,
+    quotes: proposal.quotes.map(item => { const sale = sales.find(sale => sale.id === item.saleId); return { ...withProposalArticleImages(item.quote), deliveryStatus: sale?.deliveryStatus || 'por_entregar', contact: savedProposalContact(sale, proposal.recipient, profile), canAccept: !proposal.accepted && sale?.status === 'em_preparacao' && !sale.quoteNotSelected && !sale.portalAcceptance }; }) };
 }
 export async function getProposal(id, token, deps = {}) {
   const proposal = await authorizedProposal(id, token, deps);
@@ -113,29 +115,24 @@ export function proposalAction(proposal, sales, input, now = new Date().toISOStr
   if (input.action === 'contact' && proposal.contact) return { proposal, changes: [], repeated: true };
   const sale = sales.find(sale => sale.id === input.saleId);
   if (input.action === 'accept' && (sale.status === 'confirmada' || sale.quoteNotSelected || sale.portalAcceptance)) throw fail('Este orçamento já foi confirmado ou substituído. Contacte a nossa equipa.', 409);
-  if (input.action === 'accept' && sale.quoteGroupId && sales.some(other => other.id !== sale.id && other.quoteGroupId === sale.quoteGroupId && other.status === 'confirmada')) throw fail('Outra versão deste orçamento já foi confirmada. Contacte a nossa equipa.', 409);
+  if (input.action === 'accept' && sale.quoteGroupId && sales.some(other => other.id !== sale.id && other.quoteGroupId === sale.quoteGroupId && (other.status === 'confirmada' || (other.portalAcceptance && proposalReviewStatus(other.portalAcceptance) !== 'rejected')))) throw fail('Outra versão deste orçamento já foi enviada para análise ou confirmada. Contacte a nossa equipa.', 409);
   if (input.action === 'accept' && !proof) throw fail('Anexe o comprovativo da transferência para concluir a adjudicação.');
   const noteId = randomUUID();
   const event = { ...input, noteId, at: now, proposalId: proposal.id, ...(input.action === 'accept' ? {
-    proof, total: selected.quote.total, dueNow: input.paymentMethod === 'phased' ? selected.quote.deposit : selected.quote.total,
+    proof, review: { status: 'pending' }, total: selected.quote.total, dueNow: input.paymentMethod === 'phased' ? selected.quote.deposit : selected.quote.total,
     dueAfterDelivery: input.paymentMethod === 'phased' ? selected.quote.balance : 0,
     iban: proposal.iban, deliveryIncluded: proposal.deliveryIncluded, assemblyIncluded: proposal.assemblyIncluded,
   } : {}) };
   const noteText = input.action === 'contact'
     ? `Pedido de contacto através da proposta. ${input.name} · ${input.phone} · ${input.email}${input.notes ? `\n${input.notes}` : ''}`
-    : `Adjudicação através da proposta por ${input.name} · ${input.email}${input.phone ? ` · ${input.phone}` : ''}. Modalidade: ${input.paymentMethod === 'phased' ? '1/3 na adjudicação e 2/3 após entrega' : 'pronto pagamento'}. Total: ${event.total.toFixed(2)} EUR. Comprovativo anexado: ${proof?.name || "—"}. Pagamento por verificar.${input.notes ? `\n${input.notes}` : ''}`;
+    : `Adjudicação através da proposta por ${input.name} · ${input.email}${input.phone ? ` · ${input.phone}` : ''}. Modalidade: ${input.paymentMethod === 'phased' ? '1/3 na adjudicação e 2/3 após entrega' : 'pronto pagamento'}. Total: ${event.total.toFixed(2)} EUR. Adjudicação em análise, aguarda aprovação da equipa. Comprovativo anexado: ${proof?.name || "—"}. Pagamento por verificar.${input.notes ? `\n${input.notes}` : ''}`;
   const updated = { ...sale, updatedAt: now, ...(input.action === 'accept' ? {
-    status: 'confirmada', quoteNotSelected: false, saleDate: sale.saleDate || dateInLisbon(), portalAcceptance: event,
+    portalAcceptance: event,
   } : { portalContactRequest: event }), customerNotes: [...(sale.customerNotes || []), {
     id: noteId, category: input.action === 'contact' ? 'contactos' : 'geral', text: noteText,
     createdAt: now, followUpDate: input.action === 'contact' ? dateInLisbon() : '',
   }] };
   const changes = [{ id: sale.id, expected: sale, next: updated }];
-  if (input.action === 'accept' && sale.quoteGroupId) {
-    for (const sibling of sales.filter(other => other.id !== sale.id && other.quoteGroupId === sale.quoteGroupId)) {
-      changes.push({ id: sibling.id, expected: sibling, next: { ...sibling, status: 'em_preparacao', quoteNotSelected: true, updatedAt: now } });
-    }
-  }
   return { proposal: { ...proposal, [input.action === 'accept' ? 'accepted' : 'contact']: event }, changes, repeated: false };
 }
 

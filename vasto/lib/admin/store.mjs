@@ -450,6 +450,7 @@ export async function updateSaleWorkflow(id, updates) {
   const nextDeliveryStatus = deliveryStatus ?? record.deliveryStatus;
   if (deliveryDate !== undefined && nextDeliveryStatus !== "entregue") throw fail("Só é possível definir a data de uma entrega concluída.", 400);
   if (deliveryStatus === "entregue" && !validDate(deliveryDate ?? record.deliveryDate)) throw fail("Indique uma data válida para concluir a entrega.", 400);
+  if (status === 'confirmada' && record.portalAcceptance?.review && record.portalAcceptance.review.status !== 'approved') throw fail('Aprove primeiro a adjudicação no aviso de análise do orçamento.', 400);
   const defaultSaleDate = status === "confirmada" && record.status !== "confirmada" && !record.saleDate ? lisbonDate() : undefined;
   const updated = normalizeSale({
     ...record,

@@ -7,6 +7,7 @@ import {proposalConfirmationEmail} from '../email/proposal-confirmation.mjs';
 import {notifyAdminPush} from './push.mjs';
 import {readProposal,claimProposalMail,finishProposalMail} from './proposal-store.mjs';
 import {readProposalProof} from './proposal-proof.mjs';
+import {openProposalToken} from './proposal-link-token.mjs';
 
 // Claims prevent duplicate emails after double-clicks or a retried HTTP response.
 // A failed internal notification never prevents the separate customer confirmation.
@@ -21,6 +22,7 @@ export async function notifyProposalAction(event, dto, deps = {}) {
   if(!received)return {};
   if(action==='accept'&&received.review?.status!=='pending')return Object.fromEntries(['admin','customer'].map(channel=>[channel,stored.notificationDelivery?.[`accept:${channel}`]||{status:'obsolete'}]));
   if(action==='approved'&&received.review?.status!=='approved')return {};
+  const proposalUrl=deps.proposalUrl||(action==='approved'&&received.linkCiphertext?`https://www.vastoimperio.pt/proposta/${stored.id}/${openProposalToken(stored.id,received.linkCiphertext)}`:'');
   const requested=action==='approved'?['customer']:deps.channel?[deps.channel]:action==='accept'?['admin','customer']:['admin'];
   const channels=requested.filter(channel=>{const state=stored.notificationDelivery?.[`${action}:${channel}`]?.status;return !state||state==='pending'||(state==='failed'&&deps.retryFailed);});
   const statuses=Object.fromEntries(requested.filter(channel=>!channels.includes(channel)).map(channel=>[channel,stored.notificationDelivery[`${action}:${channel}`]]));
@@ -43,7 +45,7 @@ export async function notifyProposalAction(event, dto, deps = {}) {
       const claim=await(deps.claim||claimProposalMail)(dto.id,action,audience,!!deps.retryFailed);
       if(!claim){statuses[audience]=stored.notificationDelivery?.[key]||{status:'sending'};return;}
       try{
-        const body=proposalConfirmationEmail({...received,action},dto,audience,{preview,proposalUrl:deps.proposalUrl||''});
+        const body=proposalConfirmationEmail({...received,action},dto,audience,{preview,proposalUrl});
         const quote=dto.quotes.find(q=>q.saleId===received.saleId);
         const suffix=quote?.number?` · #${quote.number}`:'';
         const delivery=await(deps.send||sendMailWithSentCopy)(transport,{from:env.SMTP_USER,to:audience==='admin'?(env.RECEIVER_EMAIL||'geral@vastoimperio.pt'):received.email,replyTo:audience==='admin'?received.email:'geral@vastoimperio.pt',subject:audience==='customer'?action==='approved'?`Encomenda aceite${suffix} · A iniciar preparação`:`Adjudicação recebida${suffix} · Em análise`:`${action==='accept'?'Adjudicação para análise':'Contacto solicitado'}${suffix} · Vasto Império`,...body,attachments:audience==='customer'&&action==='accept'?attachments.filter(file=>file.cid!=='vasto-proof-preview'):attachments});

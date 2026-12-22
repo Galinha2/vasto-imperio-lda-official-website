@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { assertOrigin } from '@/lib/admin/auth.mjs';
 import { getProposal, submitProposal, proposalHeaders } from '@/lib/admin/proposals.mjs';
 import { notifyProposalAction } from '@/lib/admin/proposal-notifications.mjs';
+import { sealProposalToken } from '@/lib/admin/proposal-link-token.mjs';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -24,7 +25,8 @@ export async function POST(request, { params }) {
     if (raw.length > 8000) return NextResponse.json({ error: 'Pedido demasiado longo.' }, { status: 413, headers: proposalHeaders });
     let body; try { body = JSON.parse(raw); } catch { return NextResponse.json({ error: 'Pedido inválido.' }, { status: 400, headers: proposalHeaders }); }
     const { id, token } = await params;
-    const result = await submitProposal(id, token, body, {}, proofFile);
+    const linkCiphertext = body.action === 'accept' ? sealProposalToken(id, token) : null;
+    const result = await submitProposal(id, token, body, {}, proofFile, linkCiphertext);
     try {
       const delivery = await notifyProposalAction(result.event, result.data, { action: body.action, proposalUrl: `https://www.vastoimperio.pt/proposta/${id}/${token}` });
       if (delivery.customer) result.data.confirmationEmailStatus = delivery.customer.status;

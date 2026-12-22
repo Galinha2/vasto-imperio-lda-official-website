@@ -12,6 +12,7 @@ import { customerPhone } from './customer-phone.mjs';
 import { sameQuoteCustomer } from './quote-groups.mjs';
 import { proposalIdentity, publicQuote, PROPOSAL_IBAN } from '../proposal-terms.mjs';
 import * as repository from './proposal-store.mjs';
+import { sealProposalToken } from './proposal-link-token.mjs';
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
 const digest = value => createHash('sha256').update(value).digest('hex');
 const dateInLisbon = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -78,9 +79,10 @@ export function assertCurrentProposal(proposal, sales) {
   }
 }
 export function publicProposal(proposal, sales, profile = {}) {
+  const accepted = proposal.accepted ? Object.fromEntries(Object.entries(proposal.accepted).filter(([key]) => key !== 'linkCiphertext')) : null;
   return { id: proposal.id, confirmationEmailStatus: proposal.notificationDelivery?.['accept:customer']?.status || 'pending', approvalEmailStatus: proposal.notificationDelivery?.['approved:customer']?.status || 'pending', createdAt: proposal.createdAt, deliveryIncluded: proposal.deliveryIncluded, assemblyIncluded: proposal.assemblyIncluded,
-    iban: proposal.iban, email: proposal.recipient, accepted: proposal.accepted ? { ...proposal.accepted, proof: publicProof(proposal.accepted.proof), review: { status: proposalReviewStatus(proposal.accepted), at: proposal.accepted.review?.at || null } } : null, contact: proposal.contact,
-    quotes: proposal.quotes.map(item => { const sale = sales.find(sale => sale.id === item.saleId); return { ...withProposalArticleImages(item.quote), deliveryStatus: sale?.deliveryStatus || 'por_entregar', contact: savedProposalContact(sale, proposal.recipient, profile), canAccept: !proposal.accepted && sale?.status === 'em_preparacao' && !sale.quoteNotSelected && !sale.portalAcceptance }; }) };
+    iban: proposal.iban, email: proposal.recipient, accepted: accepted ? { ...accepted, proof: publicProof(accepted.proof), review: { status: proposalReviewStatus(accepted), at: accepted.review?.at || null } } : null, contact: proposal.contact,
+    quotes: proposal.quotes.map(item => { const sale = sales.find(sale => sale.id === item.saleId); return { ...withProposalArticleImages(item.quote), deliveryStatus: sale?.deliveryStatus || 'por_entregar', deliveryScheduledDate: sale?.deliveryScheduledDate || '', contact: savedProposalContact(sale, proposal.recipient, profile), canAccept: !proposal.accepted && sale?.status === 'em_preparacao' && !sale.quoteNotSelected && !sale.portalAcceptance }; }) };
 }
 export async function getProposal(id, token, deps = {}) {
   const proposal = await authorizedProposal(id, token, deps);
@@ -104,7 +106,7 @@ export function validateProposalAction(input) {
 }
 
 // Pure transition, shared by local storage tests and the transactional cloud adapter.
-export function proposalAction(proposal, sales, input, now = new Date().toISOString(), proof = null) {
+export function proposalAction(proposal, sales, input, now = new Date().toISOString(), proof = null, linkCiphertext = null) {
   const selected = proposal.quotes.find(item => item.saleId === input.saleId);
   if (!selected) throw fail('Este orçamento não pertence à proposta.', 404);
   assertCurrentProposal(proposal, sales);
@@ -120,6 +122,7 @@ export function proposalAction(proposal, sales, input, now = new Date().toISOStr
   const noteId = randomUUID();
   const event = { ...input, noteId, at: now, proposalId: proposal.id, ...(input.action === 'accept' ? {
     proof, review: { status: 'pending' }, total: selected.quote.total, dueNow: input.paymentMethod === 'phased' ? selected.quote.deposit : selected.quote.total,
+    ...(linkCiphertext ? { linkCiphertext } : {}),
     dueAfterDelivery: input.paymentMethod === 'phased' ? selected.quote.balance : 0,
     iban: proposal.iban, deliveryIncluded: proposal.deliveryIncluded, assemblyIncluded: proposal.assemblyIncluded,
   } : {}) };
@@ -136,7 +139,7 @@ export function proposalAction(proposal, sales, input, now = new Date().toISOStr
   return { proposal: { ...proposal, [input.action === 'accept' ? 'accepted' : 'contact']: event }, changes, repeated: false };
 }
 
-export async function submitProposal(id, token, body, deps = {}, proofFile = null) {
+export async function submitProposal(id, token, body, deps = {}, proofFile = null, linkCiphertext = null) {
   const input = validateProposalAction(body);
   return (deps.withProposalMutation || repository.withProposalMutation)(async () => {
     let prepared = null, stored = false, claimed = false, uncertain = false;
@@ -147,7 +150,7 @@ export async function submitProposal(id, token, body, deps = {}, proofFile = nul
         const selected = sales.find(sale => sale.id === input.saleId);
         if (input.action === 'accept' && selected?.quoteGroupId) sales = await (deps.proposalSales || repository.proposalSales)(proposal.quotes.map(item => item.saleId), [selected.quoteGroupId]);
         if (input.action === 'accept' && !proposal.accepted && !prepared) prepared = await (deps.prepareProposalProof || prepareProposalProof)(proofFile, proposal.id);
-        const transition = proposalAction(proposal, sales, input, new Date().toISOString(), prepared?.proof);
+        const transition = proposalAction(proposal, sales, input, new Date().toISOString(), prepared?.proof, input.action === 'accept' ? linkCiphertext : null);
         if (transition.repeated) {
           claimed = stored && proposal.accepted?.proof?.storagePath === prepared?.proof.storagePath;
           return { data: publicProposal(proposal, sales), event: null };

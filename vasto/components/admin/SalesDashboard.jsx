@@ -225,6 +225,7 @@ export default function SalesDashboard() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [expandedQuoteGroups, setExpandedQuoteGroups] = useState({});
+  const [selectedCustomerId, setSelectedCustomerId] = useState("all");
   const [quoteCombination, setQuoteCombination] = useState(null);
   const dragClickBlockedUntil = useRef(0);
   const [draggedQuoteId, setDraggedQuoteId] = useState("");
@@ -234,13 +235,14 @@ export default function SalesDashboard() {
   const [unresolvedExpanded, setUnresolvedExpanded] = useState(false);
   const unresolvedReminderRef = useRef(null);
   const [year, setYear] = useState(() => new Intl.DateTimeFormat("en", { timeZone: "Europe/Lisbon", year: "numeric" }).format(new Date()));
-  const [month, setMonth] = useState(() => new Intl.DateTimeFormat("en", { timeZone: "Europe/Lisbon", month: "2-digit" }).format(new Date()));
+  const [month, setMonth] = useState("all");
   const [status, setStatus] = useState("all");
   const [paymentFilter, setPaymentFilter] = useState("all");
   const [deliveryFilter, setDeliveryFilter] = useState("all");
   const [resolutionFilter, setResolutionFilter] = useState("all");
   const [headerSort, setHeaderSort] = useState({ group: "", value: "all" });
   const [search, setSearch] = useState("");
+  const [documentView, setDocumentView] = useState("all");
 
   useEffect(() => {
     if (!salesDetail) return undefined;
@@ -334,7 +336,7 @@ export default function SalesDashboard() {
     openedNotificationQuote.current = requestedQuote;
     const date = periodDate(sale);
     setYear(date.slice(0, 4)); setMonth(date.slice(5, 7));
-    setStatus("all"); setPaymentFilter("all"); setDeliveryFilter("all"); setResolutionFilter("all"); setSearch("");
+    setStatus("all"); setPaymentFilter("all"); setDeliveryFilter("all"); setResolutionFilter("all"); setDocumentView("all"); setSearch("");
     const group = groupQuotes(sales).find((item) => item.sales.some((entry) => entry.id === sale.id));
     if (group) setExpandedQuoteGroups((current) => ({ ...current, [group.id]: true }));
     setImagePanel(sale.id);
@@ -378,7 +380,7 @@ export default function SalesDashboard() {
       }
       if (imported.length) {
         setSales((current) => [...imported, ...current]);
-        setYear(imported[0].issuedAt.slice(0, 4)); setMonth(imported[0].issuedAt.slice(5, 7)); setStatus("all"); setPaymentFilter("all"); setDeliveryFilter("all"); setResolutionFilter("all"); setSearch("");
+        setYear(imported[0].issuedAt.slice(0, 4)); setMonth("all"); setStatus("all"); setPaymentFilter("all"); setDeliveryFilter("all"); setResolutionFilter("all"); setDocumentView("all"); setSearch("");
         setNotice(`${imported.length === 1 ? "Documento registado" : `${imported.length} documentos registados`} com sucesso. Cliente, data e valores identificados automaticamente.`);
       }
       if (failures.length) setError(failures.join("\n"));
@@ -528,13 +530,16 @@ export default function SalesDashboard() {
   const period = sales.filter((sale) => periodDate(sale).startsWith(year) && (month === "all" || periodDate(sale).slice(5, 7) === month));
   const confirmed = period.filter((sale) => sale.status !== "em_preparacao");
   const preparing = period.filter((sale) => sale.status === "em_preparacao" && !sale.quoteNotSelected);
-  const filteredSales = period.filter((sale) => {
+  const searchScope = search.trim() ? sales : period;
+  const normalizedSearch = search.trim().toLocaleLowerCase("pt-PT");
+  const filteredSales = searchScope.filter((sale) => {
     const matchesQuote = status === "all" || quoteStatus(sale) === status;
     const matchesPayment = paymentFilter === "all" || sale.paymentStatus === paymentFilter;
     const matchesDelivery = deliveryFilter === "all" || sale.deliveryStatus === deliveryFilter;
     const matchesResolution = resolutionFilter === "all" || (resolutionFilter === "resolved" ? isResolved(sale) : !isResolved(sale));
-    const matchesSearch = `${sale.customerName} ${sale.nif} ${sale.fileName} ${sale.quoteProject || ""}`.toLocaleLowerCase("pt-PT").includes(search.toLocaleLowerCase("pt-PT"));
-    return matchesQuote && matchesPayment && matchesDelivery && matchesResolution && matchesSearch;
+    const matchesSearch = !normalizedSearch || [sale.customerName, sale.nif, sale.fileName, sale.quoteProject, sale.quoteNumber, sale.id, sale.emailSentTo, sale.orderDetails?.email, sale.customerPhone, sale.orderDetails?.telefone].filter(Boolean).join(" ").toLocaleLowerCase("pt-PT").includes(normalizedSearch);
+    const matchesView = documentView === "all" || (documentView === "waiting" ? sale.status === "em_preparacao" && !sale.quoteNotSelected : documentView === "orders" ? sale.status === "confirmada" : Boolean(sale.deliveryScheduledDate));
+    return matchesQuote && matchesPayment && matchesDelivery && matchesResolution && matchesSearch && matchesView;
   });
   const headerSortGroups = {
     quote: (sale, value) => quoteStatus(sale) === value,
@@ -552,7 +557,7 @@ export default function SalesDashboard() {
     }
     return periodDate(b).localeCompare(periodDate(a)) || b.uploadedAt.localeCompare(a.uploadedAt);
   });
-  const hasActiveFilters = status !== "all" || paymentFilter !== "all" || deliveryFilter !== "all" || resolutionFilter !== "all" || Boolean(search);
+  const hasActiveFilters = status !== "all" || paymentFilter !== "all" || deliveryFilter !== "all" || resolutionFilter !== "all" || Boolean(search) || documentView !== "all";
   const yearSales = sales.filter((sale) => sale.status !== "em_preparacao" && periodDate(sale).startsWith(year));
   const monthly = months.map((_, index) => {
     const monthSales = yearSales.filter((sale) => periodDate(sale).slice(5, 7) === String(index + 1).padStart(2, "0"));
@@ -595,6 +600,27 @@ export default function SalesDashboard() {
   const emailGroups = new Map(groupQuotes(sales).flatMap((group) => group.sales.map((sale) => [sale.id, group.sales])));
   const quoteGroups = groupQuotes(visibleSales);
   const groupBySale = new Map(quoteGroups.flatMap((group) => group.sales.map((sale) => [sale.id, group])));
+  const customerGroups = [];
+  const isGenericCustomer = (name) => ["", "cliente", "cliente final", "sem nome", "sem nome indicado"].includes(String(name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase("pt-PT"));
+  for (const quoteGroup of quoteGroups) {
+    const firstSale = quoteGroup.sales[0];
+    let customerGroup = customerGroups.find((group) => {
+      const existing = group.sales[0];
+      const existingNif = String(existing.nif || "").replace(/\s+/g, "");
+      const currentNif = String(firstSale.nif || "").replace(/\s+/g, "");
+      if (/^\d{9}$/.test(existingNif) && /^\d{9}$/.test(currentNif)) return existingNif === currentNif;
+      return !isGenericCustomer(existing.customerName) && !isGenericCustomer(firstSale.customerName) && sameQuoteCustomer(existing, firstSale);
+    });
+    if (!customerGroup) {
+      const genericName = isGenericCustomer(firstSale.customerName);
+      customerGroup = { id: firstSale.id, title: genericName ? `Cliente · ${firstSale.quoteNumber ? `Orçamento #${firstSale.quoteNumber}` : dateLabel(firstSale.issuedAt)}` : firstSale.customerName, sales: [], quoteGroups: [] };
+      customerGroups.push(customerGroup);
+    }
+    customerGroup.sales.push(...quoteGroup.sales);
+    customerGroup.quoteGroups.push(quoteGroup);
+  }
+  const activeCustomerId = customerGroups.some((group) => group.id === selectedCustomerId) ? selectedCustomerId : "all";
+  const displayedCustomerGroups = activeCustomerId === "all" ? customerGroups : customerGroups.filter((group) => group.id === activeCustomerId);
 
 
   const max = Math.max(...monthly.map(({ subtotal }) => subtotal), 1);
@@ -741,8 +767,21 @@ export default function SalesDashboard() {
     <main className={`${styles.dashboard} min-w-0 px-4 py-8 sm:px-6 lg:px-6 lg:py-10 xl:px-8`}>
         <div className="mx-auto w-full max-w-[1500px]">
           <header className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-            <div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#86868b]">Visão geral</p><h1 className="mt-2 text-4xl font-semibold tracking-[-0.055em] sm:text-[44px]">Vendas</h1><p className="mt-2 text-sm text-[#86868b]">Orçamentos, pagamentos e entregas, organizados por mês.</p></div>
+            <div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#86868b]">Gestão comercial</p><h1 className="mt-2 text-4xl font-semibold tracking-[-0.055em] sm:text-[44px]">Orçamentos</h1><p className="mt-2 text-sm text-[#626268]">Encontre clientes e acompanhe encomendas, pagamentos e entregas.</p></div>
           </header>
+
+          <section aria-label="Encontrar orçamento" className="admin-surface mt-6 rounded-[24px] border border-[#e5e5e7] bg-white p-4 shadow-sm sm:p-5">
+            <label className="relative block"><span className="sr-only">Pesquisar em todos os orçamentos</span><IoSearchOutline className="absolute left-4 top-1/2 -translate-y-1/2 text-lg text-[#6e6e73]"/><input value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") document.getElementById("sales-documents")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} placeholder="Pesquisar cliente, NIF, email, telefone ou nº do orçamento" className="h-12 w-full rounded-xl border border-[#d6dbe2] bg-white pl-11 pr-4 text-sm text-[#1d1d1f] outline-none placeholder:text-[#6e6e73] focus:border-sky-700 focus:ring-2 focus:ring-sky-700/15"/></label>
+            <p className="mt-2 text-[11px] text-[#626268]">A pesquisa procura em todos os anos, mesmo que esteja selecionado outro período.</p>
+            <div className="mt-4 flex flex-wrap gap-2" aria-label="Atalhos de orçamentos">
+              {[
+                { id: "all", label: "Todos", count: sales.length },
+                { id: "waiting", label: "A aguardar confirmação", count: sales.filter((sale) => sale.status === "em_preparacao" && !sale.quoteNotSelected).length },
+                { id: "orders", label: "Encomendas confirmadas", count: sales.filter((sale) => sale.status === "confirmada").length },
+                { id: "scheduled", label: "Entrega com data marcada", count: sales.filter((sale) => sale.status === "confirmada" && Boolean(sale.deliveryScheduledDate)).length },
+              ].map((item) => <button key={item.id} type="button" aria-pressed={documentView === item.id} onClick={() => { setDocumentView(item.id); setStatus("all"); setPaymentFilter("all"); setDeliveryFilter("all"); setResolutionFilter("all"); setHeaderSort({ group: "", value: "all" }); document.getElementById("sales-documents")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition ${documentView === item.id ? "border-sky-700 bg-sky-700 text-white" : "border-[#dfe3e8] bg-white text-[#343a40] hover:border-sky-300 hover:bg-sky-50"}`}><span>{item.label}</span><span className={`rounded-full px-2 py-0.5 text-[10px] ${documentView === item.id ? "bg-white/20 text-white" : "bg-[#f0f3f6] text-[#424953]"}`}>{loading ? "—" : item.count}</span></button>)}
+            </div>
+          </section>
 
           {quoteCombination && <QuoteCombinationDialog {...quoteCombination} onClose={() => setQuoteCombination(null)} onVersions={changeQuoteGroup} onSaved={(updated, separated) => { setSales(updated); setNotice(separated ? "Orçamentos separados. Os documentos originais foram recuperados." : "Orçamento conjunto criado com o PDF e os desenhos. Pode separar em Ações."); }} />}
           <input ref={inputRef} type="file" accept="application/pdf,.pdf" multiple hidden onChange={(event) => importFiles(event.target.files)} />
@@ -808,6 +847,7 @@ export default function SalesDashboard() {
                       setPaymentFilter("all");
                       setDeliveryFilter("all");
                       setResolutionFilter("all");
+                      setDocumentView("all");
                       setSearch(oldest.fileName || oldest.customerName || "");
                       setHeaderSort({ group: "", value: "all" });
                       setUnresolvedExpanded(false);
@@ -835,6 +875,7 @@ export default function SalesDashboard() {
                               setPaymentFilter("all");
                               setDeliveryFilter("all");
                               setResolutionFilter("all");
+                              setDocumentView("all");
                               setSearch(sale.fileName || sale.customerName || "");
                               setHeaderSort({ group: "", value: "all" });
                               setUnresolvedExpanded(false);
@@ -939,26 +980,8 @@ export default function SalesDashboard() {
               </div>
             )}
             <div className="flex flex-col gap-4 border-b border-[#f0f0f2] p-5 sm:p-7 xl:flex-row xl:items-center xl:justify-between">
-              <div className="shrink-0"><h2 className="text-base font-semibold tracking-tight">Encomendas e documentos</h2><p className="mt-1 text-xs text-[#86868b]">{quoteGroups.length} linhas · {visibleSales.length} de {period.length} {visibleSales.length === 1 ? "registo" : "registos"} · {periodLabel}</p></div>
+              <div className="shrink-0"><h2 className="text-base font-semibold tracking-tight">Resultados</h2><p className="mt-1 text-xs text-[#626268]">{customerGroups.length} clientes · {visibleSales.length} de {search.trim() ? sales.length : period.length} orçamentos · {search.trim() ? "todos os anos" : periodLabel}</p></div>
               <div className="flex flex-wrap items-center justify-end gap-2 xl:flex-nowrap">
-
-                <label className="relative w-full sm:w-[240px] sm:max-w-[320px]">
-                  <span className="sr-only">Pesquisar cliente, NIF ou documento</span>
-                  <IoSearchOutline className="absolute left-3 top-3 text-[#a1a1a6]" />
-                  <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Pesquisar cliente, NIF ou documento" className={`${controls} w-full pl-9`} />
-                </label>
-                <DashboardDropdown
-                  label="Filtrar estado do orçamento"
-                  options={[
-                    { value: "all", label: "Todos os orçamentos" },
-                    { value: "em_preparacao", label: "Aguarda confirmação" },
-                    { value: "nao_selecionado", label: "Não selecionado" },
-                    { value: "confirmada", label: "Confirmado pelo cliente" },
-                  ]}
-                  value={status}
-                  onChange={setStatus}
-                  className="xl:w-[148px] xl:max-w-[148px] xl:text-xs"
-                />
                 <DashboardDropdown
                   label="Filtrar estado do pagamento"
                   options={[
@@ -982,19 +1005,8 @@ export default function SalesDashboard() {
                   onChange={setDeliveryFilter}
                   className="xl:w-[148px] xl:max-w-[148px] xl:text-xs"
                 />
-                <DashboardDropdown
-                  label="Filtrar resolução"
-                  options={[
-                    { value: "all", label: "Resolvidos e pendentes" },
-                    { value: "resolved", label: "Resolvidos" },
-                    { value: "unresolved", label: "Não resolvidos" },
-                  ]}
-                  value={resolutionFilter}
-                  onChange={setResolutionFilter}
-                  className="xl:w-[148px] xl:max-w-[148px] xl:text-xs"
-                />
                   {hasActiveFilters && (
-                    <button type="button" onClick={() => { setStatus("all"); setPaymentFilter("all"); setDeliveryFilter("all"); setResolutionFilter("all"); setSearch(""); }} className="h-10 cursor-pointer rounded-full px-3 text-xs font-semibold text-sky-700 transition hover:bg-sky-50">
+                    <button type="button" onClick={() => { setStatus("all"); setPaymentFilter("all"); setDeliveryFilter("all"); setResolutionFilter("all"); setDocumentView("all"); setSearch(""); }} className="h-10 cursor-pointer rounded-full px-3 text-xs font-semibold text-sky-700 transition hover:bg-sky-50">
                       Limpar filtros
                     </button>
                   )}
@@ -1003,7 +1015,14 @@ export default function SalesDashboard() {
 
             <p className="border-b border-[#f0f0f2] px-5 py-2 text-[11px] text-[#86868b]">{groupingQuotes ? "A guardar agrupamento…" : "Arraste um orçamento para cima de outro para agrupar. O nome do cliente ou o NIF tem de ser igual."}</p>
             {loading ? <div role="status" className="p-16 text-center text-sm text-[#86868b]">A carregar os seus documentos…</div> : visibleSales.length ? (
-              <div className="min-w-0 max-w-full">
+              <div className={styles.customerWorkspace}>
+                <aside className={styles.customerPicker} aria-label="Filtrar orçamentos por cliente">
+                  <p className={styles.customerPickerHeading}>CLIENTES <span>{customerGroups.length}</span></p>
+                  <button type="button" aria-pressed={activeCustomerId === "all"} onClick={() => setSelectedCustomerId("all")} className={`${styles.customerPickerItem} ${activeCustomerId === "all" ? styles.customerPickerActive : ""}`}><span>Todos os clientes</span><span>{visibleSales.length}</span></button>
+                  {customerGroups.map((group) => <button key={group.id} type="button" aria-pressed={activeCustomerId === group.id} onClick={() => setSelectedCustomerId(group.id)} className={`${styles.customerPickerItem} ${activeCustomerId === group.id ? styles.customerPickerActive : ""}`} title={group.title}><span>{group.title}</span><span>{group.sales.length}</span></button>)}
+                </aside>
+                <div className="min-w-0 max-w-full">
+                {activeCustomerId !== "all" && displayedCustomerGroups[0] && <div className={styles.selectedCustomerHeading}><h3>{displayedCustomerGroups[0].title}</h3><span>{displayedCustomerGroups[0].sales.length} orçamentos</span></div>}
                 <table className={`${styles.table} text-left`}>
                   <thead className="bg-[#fbfbfd] text-[10px] font-semibold uppercase tracking-[0.1em] text-[#86868b]">
                     <tr>
@@ -1031,17 +1050,21 @@ export default function SalesDashboard() {
                       <th className="w-[18%] px-3 py-4 text-right">Ações</th>
                     </tr>
                   </thead>
-                  {quoteGroups.map((quoteGroup) => <tbody key={quoteGroup.id} className={quoteGroup.sales.length > 1 ? styles.versionGroup : undefined}>
+                    {displayedCustomerGroups.map((customerGroup) => <tbody key={`customer-${customerGroup.id}`} className={styles.customerGroup}>
+                    {activeCustomerId === "all" && <tr className={styles.customerGroupHeading}><td colSpan={7}>
+                      <div className={styles.customerGroupDivider}><span>{customerGroup.title}</span><span>{customerGroup.sales.length} {customerGroup.sales.length === 1 ? "orçamento" : "orçamentos"}</span></div>
+                    </td></tr>}
+                    {customerGroup.quoteGroups.map((quoteGroup) => <Fragment key={quoteGroup.id}>
                     {quoteGroup.sales.map((sale) => (
                       <Fragment key={sale.id}>
-                        {(groupBySale.get(sale.id).sales[0].id === sale.id || (expandedQuoteGroups[groupBySale.get(sale.id).id] !== false)) && <>
+                        {(groupBySale.get(sale.id).sales[0].id === sale.id || (expandedQuoteGroups[groupBySale.get(sale.id).id] === true)) && <>
 
                         {quoteGroup.sales.length > 1 && quoteGroup.sales[0].id === sale.id && <tr className={`${styles.groupHeading} ${(quoteGroup.sales.some(pendingProposalContact) || quoteGroup.sales.some(pendingProposalReview)) ? styles.contactRequestedGroup : ""}`}><td colSpan={7}>
-                          <button type="button" aria-expanded={(expandedQuoteGroups[quoteGroup.id] !== false)} onClick={() => setExpandedQuoteGroups((current) => ({ ...current, [quoteGroup.id]: current[quoteGroup.id] === false }))} className={styles.groupToggle}>
+                          <button type="button" aria-expanded={(expandedQuoteGroups[quoteGroup.id] === true)} onClick={() => setExpandedQuoteGroups((current) => ({ ...current, [quoteGroup.id]: current[quoteGroup.id] !== true }))} className={styles.groupToggle}>
                             <span className={styles.groupIcon}><IoDocumentTextOutline aria-hidden="true" /></span>
-                            <span className={styles.groupTitle}><strong>{sale.customerName}</strong><span>{quoteGroup.sales.some(pendingProposalReview) ? "● Adjudicação em análise · " : quoteGroup.sales.some(pendingProposalContact) ? "● Contacto solicitado · " : ""}{quoteGroup.sales.length} orçamentos neste grupo · {(expandedQuoteGroups[quoteGroup.id] !== false) ? "Todos visíveis abaixo" : "Apenas a primeira versão visível"}</span></span>
-                            <span className={styles.groupToggleLabel}>{(expandedQuoteGroups[quoteGroup.id] !== false) ? "Mostrar apenas a primeira" : `Ver todos os ${quoteGroup.sales.length} orçamentos`}</span>
-                            <IoChevronDownOutline aria-hidden="true" className={`${styles.groupChevron} ${(expandedQuoteGroups[quoteGroup.id] !== false) ? styles.groupChevronOpen : ""}`} />
+                            <span className={styles.groupTitle}><strong>{sale.customerName}</strong><span>{quoteGroup.sales.some(pendingProposalReview) ? "● Adjudicação em análise · " : quoteGroup.sales.some(pendingProposalContact) ? "● Contacto solicitado · " : ""}{quoteGroup.sales.length} versões agrupadas · {(expandedQuoteGroups[quoteGroup.id] === true) ? "Todas visíveis abaixo" : "Só a versão principal está visível"}</span></span>
+                            <span className={styles.groupToggleLabel}>{(expandedQuoteGroups[quoteGroup.id] === true) ? "Recolher versões" : `Ver as ${quoteGroup.sales.length} versões`}</span>
+                            <IoChevronDownOutline aria-hidden="true" className={`${styles.groupChevron} ${(expandedQuoteGroups[quoteGroup.id] === true) ? styles.groupChevronOpen : ""}`} />
                           </button>
                         </td></tr>}
                         <tr id={`sale-${sale.id}`}
@@ -1077,7 +1100,7 @@ export default function SalesDashboard() {
                             setQuoteCombination({ sourceId, targetId: sale.id });
                           }}
                           style={{ "--quote-accent": sale.quoteNotSelected ? "#94a3b8" : isResolved(sale) ? "#10b981" : sale.status === "confirmada" ? "#1687f8" : "#f05252" }}
-                          className={`${styles.quoteRow} ${pendingProposalContact(sale) ? styles.contactRequestedRow : ""} ${pendingProposalReview(sale) ? styles.reviewPendingRow : ""} ${quoteGroup.sales.length > 1 ? styles.versionMember : ""} ${quoteGroup.sales.length > 1 && (expandedQuoteGroups[quoteGroup.id] !== false) ? styles.versionEntering : ""} ${quoteDropTarget === sale.id ? "outline-2 -outline-offset-2 outline-[#0879c0] bg-sky-50 " : ""}cursor-pointer transition ${sale.quoteNotSelected ? "text-slate-500" : ""}`}>
+                          className={`${styles.quoteRow} ${pendingProposalContact(sale) ? styles.contactRequestedRow : ""} ${pendingProposalReview(sale) ? styles.reviewPendingRow : ""} ${quoteGroup.sales.length > 1 ? styles.versionMember : ""} ${quoteGroup.sales.length > 1 && expandedQuoteGroups[quoteGroup.id] === true ? styles.versionEntering : ""} ${quoteDropTarget === sale.id ? "outline-2 -outline-offset-2 outline-[#0879c0] bg-sky-50 " : ""}cursor-pointer transition ${sale.quoteNotSelected ? "text-slate-500" : ""}`}>
                           <td className="px-3 py-5">
                             <div className={styles.quoteIdentity}><IoDocumentTextOutline aria-hidden="true"/><span>{sale.quoteNumber ? `Orçamento #${sale.quoteNumber}` : "Orçamento"}</span><time>{dateLabel(sale.issuedAt)}</time></div>
                             <div className={styles.customerHeading}>
@@ -1090,15 +1113,9 @@ export default function SalesDashboard() {
 
                             <ProposalStatus sale={sale} onSaved={(updated, related = []) => setSales(current => current.map(item => related.find(row => row.id === item.id) || (item.id === updated.id ? updated : item)))} />
                             {(sale.quoteDetails || sale.orderDetails?.detalhes) && <p className={styles.quoteDescription} title={sale.quoteDetails || sale.orderDetails?.detalhes}>{sale.quoteDetails || sale.orderDetails?.detalhes}</p>}
-
-                            <p className={styles.quoteReference} title={sale.fileName}>{sale.nif ? `NIF ${sale.nif}` : "Sem NIF indicado"}{sale.emailSentAt ? " · Email enviado" : ""}</p>
-                            <div className="mt-1 flex items-center gap-2">
-                              <p className="min-w-0 truncate text-[10px] text-[#86868b]">{sale.source === "simulador" ? "Criado no configurador" : "Documento PDF"}</p>
-                            <span title={sale.entryOrigin === "cliente" || (!sale.entryOrigin && sale.orderDetails) ? "Pedido enviado pelo cliente através do site, com envio por email." : "Orçamento introduzido através do painel de administração."} className={`shrink-0 inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium ${sale.entryOrigin === "cliente" || (!sale.entryOrigin && sale.orderDetails) ? "border border-orange-200 bg-orange-50 text-orange-700" : "border border-blue-200 bg-blue-50 text-blue-700"}`}>
-                              {sale.entryOrigin === "cliente" || (!sale.entryOrigin && sale.orderDetails) ? "Cliente · Site" : "Admin"}
-                            </span>
+                            <div className={styles.quoteBadges}>
+                              <span className={`${styles.stateBadge} ${sale.emailSentAt ? styles.emailSent : styles.emailUnsent}`}>{sale.emailSentAt ? `Email enviado · ${dateLabel(sale.emailSentAt.slice(0, 10))}` : "Email por enviar"}</span>
                             </div>
-                            {sale.uploadedAt && <p className="mt-0.5 truncate text-[9px] text-[#a1a1a6]" title={`Pedido recebido em ${dateLabel(sale.uploadedAt.slice(0, 10))}`}>Recebido · {dateLabel(sale.uploadedAt.slice(0, 10))}</p>}
                           </td>
                           <td data-label="Valores" className="whitespace-nowrap px-2 py-5 text-right">
                             <p className={styles.quoteAmount}>{currency.format(sale.subtotal)}</p><span className={styles.amountLabel}>Sem IVA</span>
@@ -1146,6 +1163,10 @@ export default function SalesDashboard() {
                                 disabled={changing === sale.id}
                                 tone
                               />
+                              {sale.deliveryStatus !== "entregue" && <label className={styles.scheduledDateField}>
+                                <span>Data</span>
+                                <input type="date" aria-label={`Data de entrega confirmada de ${sale.customerName}`} title="Data de entrega confirmada" value={sale.deliveryScheduledDate || ""} max="9999-12-31" disabled={changing === sale.id} onChange={(event) => updateWorkflow(sale, { deliveryScheduledDate: event.target.value })} />
+                              </label>}
                               {sale.deliveryStatus === "entregue" && (
                                 <label className="flex min-w-0 items-center text-[10px] font-medium text-[#6e6e73]">
                                   <input
@@ -1166,9 +1187,7 @@ export default function SalesDashboard() {
                             ) : <span className={styles.notConfirmed}>Após confirmação</span>}
                           </td>
                           <td data-label="Estado" className="px-2 py-5">
-                            {isResolved(sale)
-                              ? <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#e5e5e7] bg-[#f5f5f7] px-2.5 py-1.5 text-[10px] font-semibold text-[#424245]"><IoCheckmarkCircleOutline className="text-sm text-emerald-600" />Pago e entregue</span>
-                              : <span className="inline-flex whitespace-nowrap rounded-full border border-[#e5e5e7] bg-white/80 px-2.5 py-1.5 text-[10px] font-medium text-[#86868b]">{sale.quoteNotSelected ? "Não selecionado" : sale.status === "em_preparacao" ? "Por confirmar" : "Em curso"}</span>}
+                            {isResolved(sale) && <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#e5e5e7] bg-[#f5f5f7] px-2.5 py-1.5 text-[10px] font-semibold text-[#424245]"><IoCheckmarkCircleOutline className="text-sm text-emerald-600" />Pago e entregue</span>}
                           </td>
                           <td className="px-3 py-4">
                             <SaleActions groupSales={emailGroups.get(sale.id)} onSeparate={() => setQuoteCombination({ separateId: sale.id })} sale={sale} imagesOpen={imagePanel === sale.id} onImages={() => setImagePanel((current) => current === sale.id ? "" : sale.id)} onUngroup={() => changeQuoteGroup(sale.id)} grouping={groupingQuotes} onDelete={() => { setError(""); setSaleToDelete(sale); }} />
@@ -1177,6 +1196,7 @@ export default function SalesDashboard() {
                         {imagePanel === sale.id && (
                           <tr key={`${sale.id}-images`} className={`${styles.expanded} border-t border-[#f0f0f2] bg-[#fbfbfd]`}>
                             <td colSpan={7} className="px-5 py-5 sm:px-6">
+                              <p className="mb-4 text-[11px] leading-relaxed text-[#737b85]">{sale.nif ? `NIF ${sale.nif}` : "Sem NIF indicado"} · {sale.source === "simulador" ? "Criado no configurador" : "Documento PDF"} · {sale.entryOrigin === "cliente" || (!sale.entryOrigin && sale.orderDetails) ? "Pedido recebido pelo site" : "Introduzido no admin"}{sale.uploadedAt ? ` · Recebido em ${dateLabel(sale.uploadedAt.slice(0, 10))}` : ""}</p>
                               <div
                                 onDragEnter={(event) => {
                                   event.preventDefault();
@@ -1264,12 +1284,14 @@ export default function SalesDashboard() {
                             </td>
                           </tr>
                         )}
-                        {quoteGroup.sales.length > 1 && (((expandedQuoteGroups[quoteGroup.id] === false) && quoteGroup.sales[0].id === sale.id) || ((expandedQuoteGroups[quoteGroup.id] !== false) && quoteGroup.sales.at(-1).id === sale.id)) && <tr className={styles.groupEnd}><td colSpan={7}><button type="button" className={styles.groupFooterButton} aria-expanded={expandedQuoteGroups[quoteGroup.id] !== false} onClick={() => setExpandedQuoteGroups((current) => ({ ...current, [quoteGroup.id]: current[quoteGroup.id] === false }))}>{expandedQuoteGroups[quoteGroup.id] !== false ? `Todos os ${quoteGroup.sales.length} orçamentos estão visíveis · Recolher grupo` : `Ver os ${quoteGroup.sales.length - 1} orçamentos ocultos deste grupo`}<IoChevronDownOutline aria-hidden="true" className={expandedQuoteGroups[quoteGroup.id] !== false ? styles.groupChevronOpen : ""}/></button></td></tr>}
+                        {quoteGroup.sales.length > 1 && (((expandedQuoteGroups[quoteGroup.id] !== true) && quoteGroup.sales[0].id === sale.id) || ((expandedQuoteGroups[quoteGroup.id] === true) && quoteGroup.sales.at(-1).id === sale.id)) && <tr className={styles.groupEnd}><td colSpan={7}><button type="button" className={styles.groupFooterButton} aria-expanded={expandedQuoteGroups[quoteGroup.id] === true} onClick={() => setExpandedQuoteGroups((current) => ({ ...current, [quoteGroup.id]: current[quoteGroup.id] !== true }))}>{expandedQuoteGroups[quoteGroup.id] === true ? `Recolher as versões do grupo` : `Ver as ${quoteGroup.sales.length - 1} versões anteriores`}<IoChevronDownOutline aria-hidden="true" className={expandedQuoteGroups[quoteGroup.id] === true ? styles.groupChevronOpen : ""}/></button></td></tr>}
                         </>}
                       </Fragment>
                     ))}
-                  </tbody>)}
+                    </Fragment>)}
+                    </tbody>)}
                 </table>
+                </div>
               </div>
             ) : <div className="px-6 py-14 text-center"><span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#f5f5f7] text-2xl text-[#a1a1a6]"><IoDocumentTextOutline /></span><h3 className="mt-4 text-lg font-semibold tracking-tight">{sales.length ? "Ainda sem documentos neste período." : "Tudo começa com o primeiro PDF."}</h3><p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-[#86868b]">{sales.length ? "Escolha outro mês ou ajuste os filtros para consultar as suas encomendas." : "Importe um orçamento ou uma configuração. Os dados ficam organizados automaticamente."}</p></div>}
           </section>

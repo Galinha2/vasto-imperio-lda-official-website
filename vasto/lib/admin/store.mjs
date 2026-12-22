@@ -458,6 +458,8 @@ export async function updateSaleWorkflow(id, updates) {
     ...record,
     ...(status !== undefined && { status, quoteNotSelected: requestedStatus === "nao_selecionado" }),
     ...(record.status === "confirmada" && status !== undefined && status !== "confirmada" && { deliveryScheduledDate: "" }),
+    ...(record.status === "confirmada" && status !== undefined && status !== "confirmada" && { orderCancelledAt: new Date().toISOString() }),
+    ...(status === "confirmada" && { orderCancelledAt: null }),
     ...(paymentStatus !== undefined && { paymentStatus }),
     ...(deliveryStatus !== undefined && { deliveryStatus }),
     ...(saleDate !== undefined && { saleDate }),

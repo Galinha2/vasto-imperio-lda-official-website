@@ -9,7 +9,6 @@ const nextConfig = {
       headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
     }))];
   },
-  serverExternalPackages: ["pdfjs-dist"],
   images: {
     unoptimized: true,
   },

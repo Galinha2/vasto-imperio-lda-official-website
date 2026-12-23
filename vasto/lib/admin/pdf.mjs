@@ -1,8 +1,6 @@
 import { customerPhone } from "./customer-phone.mjs";
-import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
-
-const require = createRequire(import.meta.url);
+import pdfjs from "pdfjs-dist/legacy/build/pdf.js";
 const MAX_PDF_BYTES = 6 * 1024 * 1024;
 const bad = (message) => Object.assign(new Error(message), { status: 400 });
 const money = (text) => {
@@ -59,7 +57,6 @@ function fromText(pages, title) {
 export async function parseSalePdf(buffer, fileName) {
   if (!buffer.length || buffer.length > MAX_PDF_BYTES) throw bad("O PDF deve ter até 6 MB.");
   if (buffer.subarray(0, 5).toString() !== "%PDF-") throw bad("O ficheiro escolhido não é um PDF válido.");
-  const pdfjs = require("pdfjs-dist/legacy/build/pdf.js");
   const task = pdfjs.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false, useSystemFonts: true, disableFontFace: true });
   let document;
   try {

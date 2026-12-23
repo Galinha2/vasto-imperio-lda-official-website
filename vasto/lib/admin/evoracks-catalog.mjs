@@ -1,7 +1,7 @@
+import pdfjs from "pdfjs-dist/legacy/build/pdf.js";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { getDocument } = require("pdfjs-dist/legacy/build/pdf.js");
 const baseCatalog = require("../../assets/orcamento.json");
 
 const PRICE_PAGES = Array.from({ length: 14 }, (_, index) => index + 30);
@@ -94,7 +94,7 @@ function parseShippingRows(rows) {
 }
 
 export async function inspectEvoracksPdf(buffer) {
-  const pdf = await getDocument({ data: new Uint8Array(buffer), useSystemFonts: true }).promise;
+  const pdf = await pdfjs.getDocument({ data: new Uint8Array(buffer), useSystemFonts: true }).promise;
   const supplierRows = [];
   let validFrom = "";
   const allRows = [];

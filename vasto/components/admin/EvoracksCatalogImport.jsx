@@ -22,9 +22,9 @@ export default function EvoracksCatalogImport() {
     if (!file || busy) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const form = new FormData(); form.append("pdf", file); form.append("action", action);
+      const form = new FormData(); form.append("resource", "evoracks-import"); form.append("pdf", file); form.append("action", action);
       if (action === "apply") form.append("selectedAdditions", JSON.stringify(selected));
-      const response = await fetch("/api/admin/evoracks/import", { method: "POST", body: form, cache: "no-store" });
+      const response = await fetch("/api/admin/sales", { method: "POST", body: form, cache: "no-store" });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "A importação falhou.");
       if (action === "preview") {

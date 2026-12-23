@@ -1,6 +1,6 @@
 import { customerPhone } from "./customer-phone.mjs";
 import { createHash } from "node:crypto";
-import pdfjs from "pdfjs-dist/legacy/build/pdf.js";
+import pdfjs from "./pdfjs-node.mjs";
 const MAX_PDF_BYTES = 6 * 1024 * 1024;
 const bad = (message) => Object.assign(new Error(message), { status: 400 });
 const money = (text) => {

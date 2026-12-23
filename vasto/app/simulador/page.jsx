@@ -70,7 +70,7 @@ function OptionCard({ option, equipment = false, english = false }) {
           alt={option.imageAlt}
           fill
           sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 30vw"
-          className={`object-contain p-6 mix-blend-multiply transition duration-500 ${option.image === "/produtos/10-Porteco Z100/i1.png" ? "scale-[1.12] group-hover:scale-[1.17]" : option.image === "/produtos/2-Stacker/stacker-branco.png" ? "scale-[1.2] group-hover:scale-[1.26]" : "group-hover:scale-[1.035]"} ${equipment ? "sm:p-8" : "sm:p-7"}`}
+          className={`object-contain p-6 mix-blend-multiply transition duration-500 ${option.image === "/produtos/10-Porteco Z100/i1.png" ? "scale-[1.02] group-hover:scale-[1.07]" : option.image === "/produtos/2-Stacker/stacker-branco.png" ? "scale-[1.2] group-hover:scale-[1.26]" : "group-hover:scale-[1.035]"} ${equipment ? "sm:p-8" : "sm:p-7"}`}
         />
         {!equipment && (
           <span className="absolute left-5 top-5 z-10 rounded-full bg-[#f5f5f7]/95 px-3.5 py-1.5 text-xs font-semibold text-[#6e6e73] backdrop-blur">

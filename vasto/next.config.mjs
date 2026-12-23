@@ -12,6 +12,13 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  webpack(config, { isServer }) {
+    if (isServer) {
+      config.resolve.alias.canvas = false;
+      config.resolve.alias["./node-canvas"] = false;
+    }
+    return config;
+  },
   // output: 'export', // NÃO usar se queres Node.js para APIs
 };
 

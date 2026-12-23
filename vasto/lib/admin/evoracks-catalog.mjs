@@ -1,5 +1,5 @@
 import pdfjs from "pdfjs-dist/legacy/build/pdf.js";
-import baseCatalog from "../../assets/orcamento.json";
+import baseCatalog from "../../assets/orcamento.json" with { type: "json" };
 
 const PRICE_PAGES = Array.from({ length: 14 }, (_, index) => index + 30);
 const RELATED_PAGES = [42, 43];

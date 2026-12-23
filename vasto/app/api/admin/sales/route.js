@@ -47,7 +47,12 @@ export async function POST(request) {
       }
       const buffer = Buffer.from(await file.arrayBuffer());
       if (buffer.subarray(0, 5).toString() !== "%PDF-") return NextResponse.json({ error: "O ficheiro selecionado não é um PDF válido." }, { status: 400 });
-      const preview = await inspectEvoracksPdf(buffer);
+      let preview;
+      try {
+        preview = await inspectEvoracksPdf(buffer);
+      } catch (error) {
+        return NextResponse.json({ error: error?.status ? error.message : (error?.message || "Não foi possível analisar esta tabela EVORACKS.") }, { status: error?.status || 422 });
+      }
       if (data.get("action") === "apply") {
         let selected = [];
         try { selected = JSON.parse(String(data.get("selectedAdditions") || "[]")); } catch { /* use none */ }

@@ -61,7 +61,7 @@ function Sobre() {
         <h2 className="text-2xl font-semibold tracking-tight text-[#1d1d1f]">Vasto Império Lda.</h2>
         <p className="mt-3 text-sm text-[#6e6e73]">NIPC 508738873 · geral@vastoimperio.pt · +351 928 348 117</p>
         <p className="mt-4 max-w-3xl text-sm leading-7 text-[#6e6e73]">{language==='en'?'Compare the shelving families, explore customer installations and prepare your request with the information our team needs.':'Compare as famílias de estantes, veja instalações em clientes e prepare o seu pedido com a informação de que a equipa precisa.'}</p>
-        <div className="mt-5 flex flex-wrap gap-6 text-sm font-semibold text-[#0879c0]"><Link href="/apoio-ao-projeto">{language==='en'?'How your project works →':'Como funciona o seu projeto →'}</Link><Link href="/contacto">{language==='en'?'Contacts and locations →':'Contactos e localizações →'}</Link><Link href="/#escolher-estantes">{language==='en'?'See customer installations →':'Ver instalações em clientes →'}</Link></div>
+        <div className="mt-5 flex flex-wrap gap-6 text-sm font-semibold text-[#0879c0]"><Link href="/apoio-ao-projeto">{language==='en'?'How your project works →':'Como funciona o seu projeto →'}</Link><Link href="/orcamento">{language==='en'?'Customer support →':'Apoio ao cliente →'}</Link><Link href="/#escolher-estantes">{language==='en'?'See customer installations →':'Ver instalações em clientes →'}</Link></div>
       </div></section>
     </div>
   );

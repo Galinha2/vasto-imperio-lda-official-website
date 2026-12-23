@@ -13,6 +13,7 @@ import Banner from "@/components/home/Banner";
 import InfoIconsCards from "@/components/home/InfoIconsCards";
 import ContactCard from "@/components/contacts/ContactCard";
 import SimulatorCard from "@/components/home/SimulatorCard";
+import GoogleReviews from "@/components/home/GoogleReviews";
 
 export default function Page() {
     return (
@@ -25,6 +26,7 @@ export default function Page() {
                 </div>
             </section>
             <Cards />
+            <GoogleReviews />
             <div className={surfaces.contacts}><ContactCard wide /></div>
         </div>
     );

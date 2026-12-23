@@ -7,6 +7,7 @@ import { IoIosArrowDown } from "react-icons/io";
 
 export default function SimulatorAdminQuoteTools({
   quoteData,
+  shippingEstimate,
   cartMode = false,
   cartPanel,
   descontoManual,
@@ -61,6 +62,7 @@ export default function SimulatorAdminQuoteTools({
             />
           </label>
         </div>
+        {shippingEstimate && <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#d8eaf7] bg-[#f0f8fd] px-4 py-3 text-sm"><span className="text-[#365c73]">Peso dos artigos EVORACKS: <strong>{shippingEstimate.weightKg.toLocaleString("pt-PT", { maximumFractionDigits: 2 })} kg</strong></span><span className="font-semibold text-[#164b6a]">Custo estimado dos portes do fornecedor: {shippingEstimate.amount == null ? "fora dos escalões importados" : new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(shippingEstimate.amount)}</span></div>}
         {produtosExtra.map((item, index) => (
           <div key={item.id} className="mt-4 grid gap-3 rounded-[22px] bg-[#f5f5f7] p-4 sm:grid-cols-[minmax(0,1fr)_110px_140px_auto] sm:items-center">
             <div data-produto-extra-dropdown className="relative min-w-0">

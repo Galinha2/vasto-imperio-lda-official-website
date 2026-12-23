@@ -53,13 +53,13 @@ export default function Products() {
               href={`/produtos/${language}/${product.id}`}
               className={`site-glass group relative isolate col-span-1 row-span-1 flex min-h-[360px] min-w-0 flex-col overflow-hidden rounded-[28px] border border-[#e5e5e7] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.025)] transition duration-300 hover:-translate-y-1 hover:border-[#d7d8de] hover:shadow-[0_18px_40px_rgba(0,0,0,0.09)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--orange) lg:min-h-0 ${bentoSizes[index % bentoSizes.length]}`}
             >
-              <div className="relative min-h-0 flex-1">
+              <div className="relative min-h-0 flex-1 bg-[#f5f5f7]">
                 <Image
                   src={product.image}
                   alt={product.text}
                   fill
                   sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 50vw"
-                  className="object-contain object-bottom p-6 transition duration-500 group-hover:scale-[1.045] sm:p-7"
+                  className={`object-contain ${product.id === "stacker" ? "object-center" : "object-bottom"} p-6 mix-blend-multiply transition duration-500 ${product.id === "stacker" ? "scale-[1.4] group-hover:scale-[1.48]" : "group-hover:scale-[1.045]"} sm:p-7`}
                 />
               </div>
               <div className="relative z-10 flex shrink-0 items-center justify-between gap-4 border-t border-[#f0f0f2] bg-white px-5 py-5 sm:px-6">

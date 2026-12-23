@@ -1,0 +1,3376 @@
+{
+  "products": [
+    {
+      "produto": "Viga Z60 c/ 1000mm suporta 600Kg par de Vigas",
+      "ref": 3,
+      "refCompleta": "3.1",
+      "preço": 10.69,
+      "image": "/orcamento/i32.jpg",
+      "peso": 1.62,
+      "supplierCode": "PTLZ1000-60",
+      "priceOnRequest": false
+    },
+    {
+      "produto": "Viga Z60 c/ 1250mm suporta 550Kg par de Vigas",
+      "ref": 3,
+      "refCompleta": "3.2",
+      "preço": 13.06,
+      "image": "/orcamento/i32.jpg",
+      "peso": 1.94,
+      "supplierCode": "PTLZ1250-60",
+      "priceOnRequest": false
+    },
+    {
+      "produto": "Viga Z60 c/ 1500mm suporta 475Kg par de Vigas",
+      "ref": 3,
+      "refCompleta": "3.3",
+      "preço": 13.74,
+      "image": "/orcamento/i32.jpg",
+      "peso": 2.26,
+      "supplierCode": "PTLZ1500-60",
+      "priceOnRequest": false
+    },
+    {
+      "produto": "Viga Z60 c/ 1750mm suporta 450Kg par de Vigas",
+      "ref": 3,
+      "refCompleta": "3.4",
+      "preço": 14.98,
+      "image": "/orcamento/i32.jpg",
+      "peso": 2.58,
+      "supplierCode": "PTLZ1750-60",
+      "priceOnRequest": false
+    },
+    {
+      "produto": "Viga Z60 c/ 2000mm suporta 400Kg par de Vigas",
+      "ref": 3,
+      "refCompleta": "3.5",
+      "preço": 16.2,
+      "image": "/orcamento/i32.jpg",
+      "peso": 2.9,
+      "supplierCode": "PTLZ2000-60",
+      "priceOnRequest": false
+    },
+    {
+      "produto": "Viga Z60 c/ 2250mm suporta 375Kg par de Vigas",
+      "ref": 3,
+      "refCompleta": "3.6",
+      "preço": 17.42,
+      "image": "/orcamento/i32.jpg",
+      "peso": 3.22,
+      "supplierCode": "PTLZ2250-60",
+      "priceOnRequest": false
+    },
+    {
+      "produto": "Viga Z60 c/ 2500mm suporta 350Kg par de Vigas",
+      "ref": 3,
+      "refCompleta": "3.7",
+      "preço": 18.45,
+      "image": "/orcamento/i32.jpg",
+      "peso": 3.54,
+      "supplierCode": "PTLZ2500-60",
+      "priceOnRequest": false
+    },
+    {
+      "produto": "Viga Z60 c/ 2750mm suporta 300Kg par de Vigas",
+      "ref": 3,
+      "refCompleta": "3.8",
+      "preço": 21.43,
+      "image": "/orcamento/i32.jpg",
+      "peso": 4.14,
+      "supplierCode": "PTLZ2750-60",
+      "priceOnRequest": false
+    },
+    {
+      "produto": "Viga Z100 c/ 1000mm suporta 1000Kg par de Vigas",
+      "ref": 3,
+      "refCompleta": "3.1",
+      "preço": 13.77,
+      "image": "/orcamento/i32.jpg",
+      "peso": 2.65,
+      "supplierCode": "PTLZ1000-100",
+      "priceOnRequest": false
+    },
+    {
+      "produto": "Viga Z100 c/ 1250mm suporta 930Kg par de Vigas",
+      "ref": 3,
+      "refCompleta": "3.2",
+      "preço": 15.13,
+      "image": "/orcamento/i32.jpg"
+    },
+    {
+      "produto": "Viga Z100 c/ 1500mm suporta 850Kg par de Vigas",
+      "ref": 3,
+      "refCompleta": "3.3",
+      "preço": 18.08,
+      "image": "/orcamento/i32.jpg",
+      "peso": 3.84,
+      "supplierCode": "PTLZ1500-100",
+      "priceOnRequest": false
+    },
+    {
+      "produto": "Viga Z100 c/ 1750mm suporta 770Kg par de Vigas",
+      "ref": 3,
+      "refCompleta": "3.4",
+      "preço": 20.04,
+      "image": "/orcamento/i32.jpg",
+      "peso": 4.43,
+      "supplierCode": "PTLZ1750-100",
+      "priceOnRequest": false
+    },
+    {
+      "produto": "Viga Z100 c/ 2000mm suporta 690Kg par de Vigas",
+      "ref": 3,
+      "refCompleta": "3.5",
+      "preço": 22.03,
+      "image": "/orcamento/i32.jpg",
+      "peso": 5.02,
+      "supplierCode": "PTLZ2000-100",
+      "priceOnRequest": false
+    },
+    {
+      "produto": "Viga Z100 c/ 2250mm suporta 610Kg par de Vigas",
+      "ref": 3,
+      "refCompleta": "3.6",
+      "preço": 24.01,
+      "image": "/orcamento/i32.jpg",
+      "peso": 5.62,
+      "supplierCode": "PTLZ2250-100",
+      "priceOnRequest": false
+    },
+    {
+      "produto": "Viga Z100 c/ 2500mm suporta 530Kg par de Vigas",
+      "ref": 3,
+      "refCompleta": "3.7",
+      "preço": 26.29,
+      "image": "/orcamento/i32.jpg",
+      "peso": 6.21,
+      "supplierCode": "PTLZ2500-100",
+      "priceOnRequest": false
+    },
+    {
+      "produto": "Viga Z100 c/ 2600mm suporta 500Kg par de Vigas",
+      "ref": 3,
+      "refCompleta": "3.8",
+      "preço": 26.77,
+      "image": "/orcamento/i32.jpg",
+      "peso": 6.45,
+      "supplierCode": "PTLZ2600-100",
+      "priceOnRequest": false
+    },
+    {
+      "produto": "Viga Z100 c/ 2750mm suporta 450Kg par de Vigas",
+      "ref": 3,
+      "refCompleta": "3.9",
+      "preço": 27.97,
+      "image": "/orcamento/i32.jpg",
+      "peso": 6.8,
+      "supplierCode": "PTLZ2750-100",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 950x600mm ",
+      "preço": 23.61,
+      "image": "/orcamento/galvanizado.png"
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 950x700mm ",
+      "preço": 23.61,
+      "image": "/orcamento/galvanizado.png"
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 1000x700mm ",
+      "preço": 23.61,
+      "image": "/orcamento/galvanizado.png"
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 1500x800mm ",
+      "preço": 33.29,
+      "image": "/orcamento/galvanizado.png"
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 2000x400mm ",
+      "preço": 35.42,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 8.55,
+      "supplierCode": "PTEC2040G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 2000x500mm ",
+      "preço": 35.86,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 8.71,
+      "supplierCode": "PTEC2050G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 2000x600mm ",
+      "preço": 36.18,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 8.82,
+      "supplierCode": "PTEC2060G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 2000x700mm ",
+      "preço": 36.68,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 9.06,
+      "supplierCode": "PTEC2070G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 2000x800mm ",
+      "preço": 36.83,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 9.24,
+      "supplierCode": "PTEC2080G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 2000x900mm ",
+      "preço": 37.15,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 9.46,
+      "supplierCode": "PTEC2090G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 2000x1000mm ",
+      "preço": 37.46,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 9.63,
+      "supplierCode": "PTEC20100G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 2000x1100mm ",
+      "preço": 37.93,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 9.83,
+      "supplierCode": "PTEC20110G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 2000x1200mm ",
+      "preço": 38.1,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 10.04,
+      "supplierCode": "PTEC20120G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 2500x400mm ",
+      "preço": 43.03,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 10.45,
+      "supplierCode": "PTEC2540G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 2500x500mm ",
+      "preço": 43.65,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 10.67,
+      "supplierCode": "PTEC2550G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 2500x600mm ",
+      "preço": 44.13,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 10.89,
+      "supplierCode": "PTEC2560G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 2500x700mm ",
+      "preço": 44.71,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 11.13,
+      "supplierCode": "PTEC2570G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 2500x800mm ",
+      "preço": 45.08,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 11.37,
+      "supplierCode": "PTEC2580G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 2500x900mm ",
+      "preço": 45.66,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 11.62,
+      "supplierCode": "PTEC2590G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 2500x1000mm ",
+      "preço": 46.05,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 11.88,
+      "supplierCode": "PTEC25100G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 2500x1100mm ",
+      "preço": 46.48,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 12.13,
+      "supplierCode": "PTEC25110G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 2500x1200mm ",
+      "preço": 47,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 12.4,
+      "supplierCode": "PTEC25120G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 3000x400mm ",
+      "preço": 51.43,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 12.68,
+      "supplierCode": "PTEC3040G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 3000x500mm ",
+      "preço": 52.11,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 12.92,
+      "supplierCode": "PTEC3050G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 3000x600mm ",
+      "preço": 52.59,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 13.18,
+      "supplierCode": "PTEC3060G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 3000x1000mm ",
+      "preço": 54.51,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 14.31,
+      "supplierCode": "PTEC30100G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 3500x400mm ",
+      "preço": 57.08,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 14.38,
+      "supplierCode": "PTEC3540G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 3500x500mm ",
+      "preço": 57.77,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 14.62,
+      "supplierCode": "PTEC3550G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 3500x600mm ",
+      "preço": 58.23,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 14.88,
+      "supplierCode": "PTEC3560G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 4000x400mm ",
+      "preço": 65.49,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 16.68,
+      "supplierCode": "PTEC4040G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 4000x500mm ",
+      "preço": 66.23,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 16.88,
+      "supplierCode": "PTEC4050G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 4000x600mm ",
+      "preço": 66.71,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 17.17,
+      "supplierCode": "PTEC4060G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 4500x400mm ",
+      "preço": 71.92,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 18.63,
+      "supplierCode": "PTEC4540G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 4500x500mm ",
+      "preço": 72.56,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 18.86,
+      "supplierCode": "PTEC4550G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 4500x600mm ",
+      "preço": 72.88,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 19.11,
+      "supplierCode": "PTEC4560G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 4500x1000mm ",
+      "preço": 74.16,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 20.32,
+      "supplierCode": "PTEC45100G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 5000x400mm ",
+      "preço": 79.55,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 20.55,
+      "supplierCode": "PTEC5040G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 5000x500mm ",
+      "preço": 80.36,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 20.84,
+      "supplierCode": "PTEC5050G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 5000x600mm ",
+      "preço": 80.85,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 21.15,
+      "supplierCode": "PTEC5060G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 2000x400mm (AxP) RAL 5005 / 7035",
+      "preço": 39.35,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 8.55,
+      "supplierCode": "PTEC2040",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 2000x500mm (AxP) RAL 5005 / 7035",
+      "preço": 39.84,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 8.71,
+      "supplierCode": "PTEC2050",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 2000x600mm (AxP) RAL 5005 / 7035",
+      "preço": 40.2,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 8.82,
+      "supplierCode": "PTEC2060",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 2000x700mm (AxP) RAL 5005 / 7035",
+      "preço": 40.76,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 9.06,
+      "supplierCode": "PTEC2070",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 2000x800mm (AxP) RAL 5005 / 7035",
+      "preço": 40.93,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 9.24,
+      "supplierCode": "PTEC2080",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 2000x900mm (AxP) RAL 5005 / 7035",
+      "preço": 41.27,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 9.46,
+      "supplierCode": "PTEC2090",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 2000x1000mm (AxP) RAL 5005 / 7035",
+      "preço": 41.62,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 9.63,
+      "supplierCode": "PTEC20100",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 2000x1100mm (AxP) RAL 5005 / 7035",
+      "preço": 42.15,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 9.83,
+      "supplierCode": "PTEC20110",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 2000x1200mm (AxP) RAL 5005 / 7035",
+      "preço": 42.34,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 10.04,
+      "supplierCode": "PTEC20120",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 2500x400mm (AxP) RAL 5005 / 7035",
+      "preço": 47.81,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 10.45,
+      "supplierCode": "PTEC2540",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 2500x500mm (AxP) RAL 5005 / 7035",
+      "preço": 48.49,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 10.67,
+      "supplierCode": "PTEC2550",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 2500x600mm (AxP) RAL 5005 / 7035",
+      "preço": 49.03,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 10.89,
+      "supplierCode": "PTEC2560",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 2500x700mm (AxP) RAL 5005 / 7035",
+      "preço": 49.68,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 11.13,
+      "supplierCode": "PTEC2570",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 2500x800mm (AxP) RAL 5005 / 7035",
+      "preço": 50.09,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 11.37,
+      "supplierCode": "PTEC2580",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 2500x900mm (AxP) RAL 5005 / 7035",
+      "preço": 50.73,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 11.62,
+      "supplierCode": "PTEC2590",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 2500x1000mm (AxP) RAL 5005 / 7035",
+      "preço": 51.16,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 11.88,
+      "supplierCode": "PTEC25100",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 2500x1100mm (AxP) RAL 5005 / 7035",
+      "preço": 51.65,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 12.13,
+      "supplierCode": "PTEC25110",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 2500x1200mm (AxP) RAL 5005 / 7035",
+      "preço": 52.23,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 12.4,
+      "supplierCode": "PTEC25120",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 3000x400mm (AxP) RAL 5005 / 7035",
+      "preço": 57.14,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 12.68,
+      "supplierCode": "PTEC3040",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 3000x500mm (AxP) RAL 5005 / 7035",
+      "preço": 57.9,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 12.92,
+      "supplierCode": "PTEC3050",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 3000x600mm (AxP) RAL 5005 / 7035",
+      "preço": 58.44,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 13.18,
+      "supplierCode": "PTEC3060",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 3000x700mm (AxP) RAL 5005 / 7035",
+      "preço": 58.48,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 13.45,
+      "supplierCode": "PTEC3070",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 3000x800mm (AxP) RAL 5005 / 7035",
+      "preço": 59.51,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 13.73,
+      "supplierCode": "PTEC3080",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 3000x900mm (AxP) RAL 5005 / 7035",
+      "preço": 60.27,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 14.02,
+      "supplierCode": "PTEC3090",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 3000x1000mm (AxP) RAL 5005 / 7035",
+      "preço": 60.57,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 14.31,
+      "supplierCode": "PTEC30100",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 3000x1100mm (AxP) RAL 5005 / 7035",
+      "preço": 62.12,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 14.61,
+      "supplierCode": "PTEC30110",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 3000x1200mm (AxP) RAL 5005 / 7035",
+      "preço": 65.5,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 14.92,
+      "supplierCode": "PTEC30120",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 3500x400mm (AxP) RAL 5005 / 7035",
+      "preço": 63.42,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 14.38,
+      "supplierCode": "PTEC3540",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 3500x500mm (AxP) RAL 5005 / 7035",
+      "preço": 64.19,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 14.62,
+      "supplierCode": "PTEC3550",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 3500x600mm (AxP) RAL 5005 / 7035",
+      "preço": 64.7,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 14.88,
+      "supplierCode": "PTEC3560",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 3500x700mm (AxP) RAL 5005 / 7035",
+      "preço": 64.76,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 15.15,
+      "supplierCode": "PTEC3570",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 3500x800mm (AxP) RAL 5005 / 7035",
+      "preço": 65.77,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 15.43,
+      "supplierCode": "PTEC3580",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 3500x900mm (AxP) RAL 5005 / 7035",
+      "preço": 66.53,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 15.72,
+      "supplierCode": "PTEC3590",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 3500x1000mm (AxP) RAL 5005 / 7035",
+      "preço": 66.84,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 16.01,
+      "supplierCode": "PTEC35100",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 3500x1100mm (AxP) RAL 5005 / 7035",
+      "preço": 68.4,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 16.31,
+      "supplierCode": "PTEC35110",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 3500x1200mm (AxP) RAL 5005 / 7035",
+      "preço": 71.76,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 16.62,
+      "supplierCode": "PTEC35120",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 4000x400mm (AxP) RAL 5005 / 7035",
+      "preço": 72.76,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 16.68,
+      "supplierCode": "PTEC4040",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 4000x500mm (AxP) RAL 5005 / 7035",
+      "preço": 73.59,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 16.88,
+      "supplierCode": "PTEC4050",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 4000x600mm (AxP) RAL 5005 / 7035",
+      "preço": 74.12,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 17.17,
+      "supplierCode": "PTEC4060",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 4000x700mm (AxP) RAL 5005 / 7035",
+      "preço": 74.84,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 17.47,
+      "supplierCode": "PTEC4070",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 4000x800mm (AxP) RAL 5005 / 7035",
+      "preço": 75.19,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 17.78,
+      "supplierCode": "PTEC4080",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 4000x900mm (AxP) RAL 5005 / 7035",
+      "preço": 75.99,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 18.11,
+      "supplierCode": "PTEC4090",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 4000x1000mm (AxP) RAL 5005 / 7035",
+      "preço": 76.24,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 18.45,
+      "supplierCode": "PTEC40100",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 4000x1100mm (AxP) RAL 5005 / 7035",
+      "preço": 78.93,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 18.79,
+      "supplierCode": "PTEC40110",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 4000x1200mm (AxP) RAL 5005 / 7035",
+      "preço": 81.71,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 19.15,
+      "supplierCode": "PTEC40120",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 4500x400mm (AxP) RAL 5005 / 7035",
+      "preço": 79.91,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 18.63,
+      "supplierCode": "PTEC4540",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 4500x500mm (AxP) RAL 5005 / 7035",
+      "preço": 80.62,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 18.86,
+      "supplierCode": "PTEC4550",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 4500x600mm (AxP) RAL 5005 / 7035",
+      "preço": 80.98,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 19.11,
+      "supplierCode": "PTEC4560",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 4500x700mm (AxP) RAL 5005 / 7035",
+      "preço": 81.01,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 19.41,
+      "supplierCode": "PTEC4570",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 4500x800mm (AxP) RAL 5005 / 7035",
+      "preço": 81.71,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 19.69,
+      "supplierCode": "PTEC4580",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 4500x900mm (AxP) RAL 5005 / 7035",
+      "preço": 82.1,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 19.98,
+      "supplierCode": "PTEC4590",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 4500x1000mm (AxP) RAL 5005 / 7035",
+      "preço": 82.4,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 20.32,
+      "supplierCode": "PTEC45100",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 4500x1100mm (AxP) RAL 5005 / 7035",
+      "preço": 87.82,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 20.47,
+      "supplierCode": "PTEC45110",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 4500x1200mm (AxP) RAL 5005 / 7035",
+      "preço": 88.43,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 20.99,
+      "supplierCode": "PTEC45120",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 5000x400mm (AxP) RAL 5005 / 7035",
+      "preço": 88.39,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 20.55,
+      "supplierCode": "PTEC5040",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 5000x500mm (AxP) RAL 5005 / 7035",
+      "preço": 89.29,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 20.84,
+      "supplierCode": "PTEC5050",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 5000x600mm (AxP) RAL 5005 / 7035",
+      "preço": 89.83,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 21.15,
+      "supplierCode": "PTEC5060",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 5000x700mm (AxP) RAL 5005 / 7035",
+      "preço": 90.09,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 21.49,
+      "supplierCode": "PTEC5070",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 5000x800mm (AxP) RAL 5005 / 7035",
+      "preço": 90.87,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 21.84,
+      "supplierCode": "PTEC5080",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 5000x900mm (AxP) RAL 5005 / 7035",
+      "preço": 91.45,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 22.02,
+      "supplierCode": "PTEC5090",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 5000x1000mm (AxP) RAL 5005 / 7035",
+      "preço": 91.97,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 22.58,
+      "supplierCode": "PTEC50100",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 5000x1100mm (AxP) RAL 5005 / 7035",
+      "preço": 97.47,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 22.98,
+      "supplierCode": "PTEC50110",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking 5000x1200mm (AxP) RAL 5005 / 7035",
+      "preço": 97.95,
+      "image": "/orcamento/Bastidor Porteco ISO.jpg",
+      "peso": 23.37,
+      "supplierCode": "PTEC50120",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço lateral c/ 400mm (AxP) Galvanizado",
+      "preço": 2.85,
+      "image": "/orcamento/reforco lateral.png",
+      "peso": 0.29,
+      "supplierCode": "PTTR400L-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço lateral c/ 500mm (AxP)",
+      "preço": 3.17,
+      "image": "/orcamento/reforco lateral.png",
+      "peso": 0.36,
+      "supplierCode": "PTTR500L-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço lateral c/ 600mm (AxP)",
+      "preço": 3.41,
+      "image": "/orcamento/reforco lateral.png",
+      "peso": 0.43,
+      "supplierCode": "PTTR600L-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço lateral c/ 700mm (AxP)",
+      "preço": 3.64,
+      "image": "/orcamento/reforco lateral.png",
+      "peso": 0.5,
+      "supplierCode": "PTTR700L-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço lateral c/ 800mm (AxP)",
+      "preço": 3.87,
+      "image": "/orcamento/reforco lateral.png",
+      "peso": 0.58,
+      "supplierCode": "PTTR800L-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço lateral c/ 900mm (AxP)",
+      "preço": 4.1,
+      "image": "/orcamento/reforco lateral.png",
+      "peso": 0.65,
+      "supplierCode": "PTTR900L-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço lateral c/ 1000mm (AxP)",
+      "preço": 4.33,
+      "image": "/orcamento/reforco lateral.png",
+      "peso": 0.72,
+      "supplierCode": "PTTR1000L-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço lateral c/ 1100mm (AxP)",
+      "preço": 4.57,
+      "image": "/orcamento/reforco lateral.png",
+      "peso": 0.79,
+      "supplierCode": "PTTR1100L-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço lateral c/ 1200mm (AxP)",
+      "preço": 4.79,
+      "image": "/orcamento/reforco lateral.png",
+      "peso": 0.86,
+      "supplierCode": "PTTR1200L-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço central c/ 400mm (AxP) Galvanizado",
+      "preço": 3.46,
+      "image": "/orcamento/reforco central.png",
+      "peso": 0.33,
+      "supplierCode": "PTTR400-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço central c/ 500mm (AxP)",
+      "preço": 3.72,
+      "image": "/orcamento/reforco central.png",
+      "peso": 0.42,
+      "supplierCode": "PTTR500-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço central c/ 600mm (AxP)",
+      "preço": 3.99,
+      "image": "/orcamento/reforco central.png",
+      "peso": 0.5,
+      "supplierCode": "PTTR600-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço central c/ 700mm (AxP)",
+      "preço": 4.28,
+      "image": "/orcamento/reforco central.png",
+      "peso": 0.58,
+      "supplierCode": "PTTR700-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço central c/ 800mm (AxP)",
+      "preço": 4.54,
+      "image": "/orcamento/reforco central.png",
+      "peso": 0.67,
+      "supplierCode": "PTTR800-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço central c/ 900mm (AxP)",
+      "preço": 4.8,
+      "image": "/orcamento/reforco central.png",
+      "peso": 0.75,
+      "supplierCode": "PTTR900-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço central c/ 1000mm (AxP)",
+      "preço": 5.09,
+      "image": "/orcamento/reforco central.png",
+      "peso": 0.83,
+      "supplierCode": "PTTR1000-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço central c/ 1100mm (AxP)",
+      "preço": 5.36,
+      "image": "/orcamento/reforco central.png",
+      "peso": 0.92,
+      "supplierCode": "PTTR1100-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço central c/ 1200mm (AxP)",
+      "preço": 5.63,
+      "image": "/orcamento/reforco central.png",
+      "peso": 1,
+      "supplierCode": "PTTR1200-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1000x400x19mm (CxPxA)",
+      "preço": 8.57,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 4.44,
+      "supplierCode": "PTPA4010-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1250x400x19mm (CxPxA)",
+      "preço": 10.72,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 5.55,
+      "supplierCode": "PTPA4012-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1500x400x19mm (CxPxA)",
+      "preço": 12.86,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 6.79,
+      "supplierCode": "PTPA4015-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1750x400x19mm (CxPxA)",
+      "preço": 15.02,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 8.03,
+      "supplierCode": "PTPA4017-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2000x400x19mm (CxPxA)",
+      "preço": 17.15,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 9.29,
+      "supplierCode": "PTPA4020-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2250x400x19mm (CxPxA)",
+      "preço": 19.3,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 10.35,
+      "supplierCode": "PTPA4022-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2500x400x19mm (CxPxA)",
+      "preço": 21.44,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 11.64,
+      "supplierCode": "PTPA4025-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2600x400x19mm (CxPxA)",
+      "preço": 22.29,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 12.09,
+      "supplierCode": "PTPA4026-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2750x400x19mm (CxPxA)",
+      "preço": 23.59,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 12.74,
+      "supplierCode": "PTPA4027-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1000x500x19mm (CxPxA)",
+      "preço": 10.72,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 5.55,
+      "supplierCode": "PTPA5010-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1250x500x19mm (CxPxA)",
+      "preço": 13.4,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 6.94,
+      "supplierCode": "PTPA5012-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1500x500x19mm (CxPxA)",
+      "preço": 16.08,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 8.48,
+      "supplierCode": "PTPA5015-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1750x500x19mm (CxPxA)",
+      "preço": 18.76,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 10.04,
+      "supplierCode": "PTPA5017-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2000x500x19mm (CxPxA)",
+      "preço": 21.44,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 11.61,
+      "supplierCode": "PTPA5020-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2250x500x19mm (CxPxA)",
+      "preço": 24.11,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 12.93,
+      "supplierCode": "PTPA5022-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2500x500x19mm (CxPxA)",
+      "preço": 26.8,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 14.55,
+      "supplierCode": "PTPA5025-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2600x500x19mm (CxPxA)",
+      "preço": 27.87,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 15.11,
+      "supplierCode": "PTPA5026-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2750x500x19mm (CxPxA)",
+      "preço": 29.48,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 15.92,
+      "supplierCode": "PTPA5027-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1000x600x19mm (CxPxA)",
+      "preço": 12.86,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 6.67,
+      "supplierCode": "PTPA6010-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1250x600x19mm (CxPxA)",
+      "preço": 20.33,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 8.33,
+      "supplierCode": "PTPA6012-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1500x600x19mm (CxPxA)",
+      "preço": 19.3,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 10.18,
+      "supplierCode": "PTPA6015-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1750x600x19mm (CxPxA)",
+      "preço": 22.5,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 12.05,
+      "supplierCode": "PTPA6017-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2000x600x19mm (CxPxA)",
+      "preço": 25.73,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 13.93,
+      "supplierCode": "PTPA6020-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2250x600x19mm (CxPxA)",
+      "preço": 28.94,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 15.52,
+      "supplierCode": "PTPA6022-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2500x600x19mm (CxPxA)",
+      "preço": 32.16,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 17.47,
+      "supplierCode": "PTPA6025-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2600x600x19mm (CxPxA)",
+      "preço": 33.45,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 18.14,
+      "supplierCode": "PTPA6026-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2750x600x19mm (CxPxA)",
+      "preço": 35.38,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 19.11,
+      "supplierCode": "PTPA6027-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1000x700x19mm (CxPxA)",
+      "preço": 15.02,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 7.78,
+      "supplierCode": "PTPA7010-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1250x700x19mm (CxPxA)",
+      "preço": 18.76,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 9.72,
+      "supplierCode": "PTPA7012-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1500x700x19mm (CxPxA)",
+      "preço": 22.5,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 11.88,
+      "supplierCode": "PTPA7015-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1750x700x19mm (CxPxA)",
+      "preço": 26.26,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 14.05,
+      "supplierCode": "PTPA7017-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2000x700x19mm (CxPxA)",
+      "preço": 30,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 16.25,
+      "supplierCode": "PTPA7020-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2250x700x19mm (CxPxA)",
+      "preço": 33.76,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 18.1,
+      "supplierCode": "PTPA7022-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2500x700x19mm (CxPxA)",
+      "preço": 37.52,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 20.28,
+      "supplierCode": "PTPA7025-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2600x700x19mm (CxPxA)",
+      "preço": 39.01,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 21.16,
+      "supplierCode": "PTPA7026-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2750x700x19mm (CxPxA)",
+      "preço": 41.26,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 22.29,
+      "supplierCode": "PTPA7027-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1000x800x19mm (CxPxA)",
+      "preço": 17.15,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 8.89,
+      "supplierCode": "PTPA8010-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1250x800x19mm (CxPxA)",
+      "preço": 21.44,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 11.11,
+      "supplierCode": "PTPA8012-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1500x800x19mm (CxPxA)",
+      "preço": 25.73,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 13.57,
+      "supplierCode": "PTPA8015-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1750x800x19mm (CxPxA)",
+      "preço": 30,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 16.06,
+      "supplierCode": "PTPA8017-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2000x800x19mm (CxPxA)",
+      "preço": 34.29,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 18.57,
+      "supplierCode": "PTPA8020-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2250x800x19mm (CxPxA)",
+      "preço": 38.57,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 20.69,
+      "supplierCode": "PTPA8022-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2500x800x19mm (CxPxA)",
+      "preço": 42.87,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 23.29,
+      "supplierCode": "PTPA8025-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2600x800x19mm (CxPxA)",
+      "preço": 44.6,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 24.18,
+      "supplierCode": "PTPA8026-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2750x800x19mm (CxPxA)",
+      "preço": 47.16,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 25.48,
+      "supplierCode": "PTPA8027-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1000x900x19mm (CxPxA)",
+      "preço": 19.3,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 8.89,
+      "supplierCode": "PTPA9010-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1250x900x19mm (CxPxA)",
+      "preço": 23.46,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 12.49,
+      "supplierCode": "PTPA9012-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1500x900x19mm (CxPxA)",
+      "preço": 28.94,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 15.27,
+      "supplierCode": "PTPA9015-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1750x900x19mm (CxPxA)",
+      "preço": 33.76,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 18.07,
+      "supplierCode": "PTPA9017-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2000x900x19mm (CxPxA)",
+      "preço": 38.58,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 20.89,
+      "supplierCode": "PTPA9020-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2250x900x19mm (CxPxA)",
+      "preço": 43.4,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 23.28,
+      "supplierCode": "PTPA9022-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2500x900x19mm (CxPxA)",
+      "preço": 48.23,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 26.2,
+      "supplierCode": "PTPA9025-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2600x900x19mm (CxPxA)",
+      "preço": 50.16,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 27.21,
+      "supplierCode": "PTPA9026-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2750x900x19mm (CxPxA)",
+      "preço": 53.56,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 28.66,
+      "supplierCode": "PTPA9027-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1000x1000x19mm (CxPxA)",
+      "preço": 21.44,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 11.11,
+      "supplierCode": "PTPA10010-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1250x1000x19mm (CxPxA)",
+      "preço": 26.8,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 13.88,
+      "supplierCode": "PTPA10012-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1500x1000x19mm (CxPxA)",
+      "preço": 32.16,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 16.97,
+      "supplierCode": "PTPA10015-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1750x1000x19mm (CxPxA)",
+      "preço": 37.52,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 20.08,
+      "supplierCode": "PTPA10017-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2000x1000x19mm (CxPxA)",
+      "preço": 42.87,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 23.21,
+      "supplierCode": "PTPA10020-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2250x1000x19mm (CxPxA)",
+      "preço": 48.24,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 25.86,
+      "supplierCode": "PTPA10022-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2500x1000x19mm (CxPxA)",
+      "preço": 53.59,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 29.11,
+      "supplierCode": "PTPA10025-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2600x1000x19mm (CxPxA)",
+      "preço": 55.73,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 30.23,
+      "supplierCode": "PTPA10026-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2750x1000x19mm (CxPxA)",
+      "preço": 58.96,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 31.85,
+      "supplierCode": "PTPA10027-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1000x500x19mm (CxPxA)",
+      "preço": 24.5,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 5.58,
+      "supplierCode": "PTPM5010-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1250x500x19mm (CxPxA)",
+      "preço": 30.97,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 7.13,
+      "supplierCode": "PTPM5012-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1500x500x19mm (CxPxA)",
+      "preço": 37.45,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 8.46,
+      "supplierCode": "PTPM5015-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1750x500x19mm (CxPxA)",
+      "preço": 43.92,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 10.05,
+      "supplierCode": "PTPM5017-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2000x500x19mm (CxPxA)",
+      "preço": 50.4,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 11.6,
+      "supplierCode": "PTPM5020-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2250x500x19mm (CxPxA)",
+      "preço": 56.87,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 12.99,
+      "supplierCode": "PTPM5022-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2500x500x19mm (CxPxA)",
+      "preço": 61.5,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 14.62,
+      "supplierCode": "PTPM5025-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2600x500x19mm (CxPxA)",
+      "preço": null,
+      "image": "/orcamento/tampo metalico.png",
+      "priceOnRequest": true
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2750x500x19mm (CxPxA)",
+      "preço": 69.81,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 15.7,
+      "supplierCode": "PTPM5027-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1000x600x19mm (CxPxA)",
+      "preço": 29.4,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 6.7,
+      "supplierCode": "PTPM6010-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1250x600x19mm (CxPxA)",
+      "preço": 37.16,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 8.56,
+      "supplierCode": "PTPM6012-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1500x600x19mm (CxPxA)",
+      "preço": 44.93,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 10.16,
+      "supplierCode": "PTPM6015-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1750x600x19mm (CxPxA)",
+      "preço": 52.71,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 12.06,
+      "supplierCode": "PTPM6017-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2000x600x19mm (CxPxA)",
+      "preço": 60.47,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 13.92,
+      "supplierCode": "PTPM6020-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2250x600x19mm (CxPxA)",
+      "preço": 68.24,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 15.59,
+      "supplierCode": "PTPM6022-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2500x600x19mm (CxPxA)",
+      "preço": 76.01,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 17.54,
+      "supplierCode": "PTPM6025-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2600x600x19mm (CxPxA)",
+      "preço": 79.11,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 18.36,
+      "supplierCode": "PTPM6026-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2750x600x19mm (CxPxA)",
+      "preço": 83.79,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 18.84,
+      "supplierCode": "PTPM6027-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1000x700x19mm (CxPxA)",
+      "preço": 33.15,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 7.81,
+      "supplierCode": "PTPM7010-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1250x700x19mm (CxPxA)",
+      "preço": 42.37,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 9.99,
+      "supplierCode": "PTPM7012-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1500x700x19mm (CxPxA)",
+      "preço": 50.27,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 11.85,
+      "supplierCode": "PTPM7015-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1750x700x19mm (CxPxA)",
+      "preço": 52.98,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 14.07,
+      "supplierCode": "PTPM7017-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2000x700x19mm (CxPxA)",
+      "preço": 68.88,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 16.24,
+      "supplierCode": "PTPM7020-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2250x700x19mm (CxPxA)",
+      "preço": 68.61,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 18.19,
+      "supplierCode": "PTPM7022-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2500x700x19mm (CxPxA)",
+      "preço": 86.82,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 20.47,
+      "supplierCode": "PTPM7025-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2600x700x19mm (CxPxA)",
+      "preço": 90.86,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 21.42,
+      "supplierCode": "PTPM7026-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2750x700x19mm (CxPxA)",
+      "preço": 93.26,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 21.98,
+      "supplierCode": "PTPM7027-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1000x800x19mm (CxPxA)",
+      "preço": 39.19,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 8.93,
+      "supplierCode": "PTPM8010-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1250x800x19mm (CxPxA)",
+      "preço": 49.58,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 11.41,
+      "supplierCode": "PTPM8012-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1500x800x19mm (CxPxA)",
+      "preço": 59.91,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 13.54,
+      "supplierCode": "PTPM8015-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1750x800x19mm (CxPxA)",
+      "preço": 70.27,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 16.08,
+      "supplierCode": "PTPM8017-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2000x800x19mm (CxPxA)",
+      "preço": 80.62,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 18.56,
+      "supplierCode": "PTPM8020-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2250x800x19mm (CxPxA)",
+      "preço": 90.99,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 20.79,
+      "supplierCode": "PTPM8022-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2500x800x19mm (CxPxA)",
+      "preço": 101.35,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 23.39,
+      "supplierCode": "PTPM8025-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2600x800x19mm (CxPxA)",
+      "preço": null,
+      "image": "/orcamento/tampo metalico.png",
+      "priceOnRequest": true
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2750x800x19mm (CxPxA)",
+      "preço": 111.7,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 25.12,
+      "supplierCode": "PTPM8027-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1000x900x19mm (CxPxA)",
+      "preço": 42.62,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 10.05,
+      "supplierCode": "PTPM9010-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1250x900x19mm (CxPxA)",
+      "preço": 54.48,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 12.84,
+      "supplierCode": "PTPM9012-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1500x900x19mm (CxPxA)",
+      "preço": 64.63,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 13.54,
+      "supplierCode": "PTPM9015-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1750x900x19mm (CxPxA)",
+      "preço": 79.79,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 18.09,
+      "supplierCode": "PTPM9017-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2000x900x19mm (CxPxA)",
+      "preço": 88.56,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 20.88,
+      "supplierCode": "PTPM9020-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2250x900x19mm (CxPxA)",
+      "preço": 99.22,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 23.39,
+      "supplierCode": "PTPM9022-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2500x900x19mm (CxPxA)",
+      "preço": 111.62,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 26.31,
+      "supplierCode": "PTPM9025-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2600x900x19mm (CxPxA)",
+      "preço": 116.82,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 27.54,
+      "supplierCode": "PTPM9026-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2750x900x19mm (CxPxA)",
+      "preço": 119.9,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 28.26,
+      "supplierCode": "PTPM9027-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1000x1000x19mm (CxPxA)",
+      "preço": 49,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 11.16,
+      "supplierCode": "PTPM10010-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1250x1000x19mm (CxPxA)",
+      "preço": 61.94,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 14.27,
+      "supplierCode": "PTPM10012-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1500x1000x19mm (CxPxA)",
+      "preço": 74.9,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 16.93,
+      "supplierCode": "PTPM10015-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1750x1000x19mm (CxPxA)",
+      "preço": 87.85,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 20.1,
+      "supplierCode": "PTPM10017-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2000x1000x19mm (CxPxA)",
+      "preço": 100.78,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 23.2,
+      "supplierCode": "PTPM10020-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2250x1000x19mm (CxPxA)",
+      "preço": 113.73,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 25.99,
+      "supplierCode": "PTPM10022-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2500x1000x19mm (CxPxA)",
+      "preço": 126.68,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 29.24,
+      "supplierCode": "PTPM10025-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2600x1000x19mm (CxPxA)",
+      "preço": 131.86,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 30.6,
+      "supplierCode": "PTPM10026-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2750x1000x19mm (CxPxA)",
+      "preço": 139.64,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 31.41,
+      "supplierCode": "PTPM10027-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1000x1100x19mm (CxPxA)",
+      "preço": 52.09,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 12.28,
+      "supplierCode": "PTPM11010-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1250x1100x19mm (CxPxA)",
+      "preço": 66.58,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 15.7,
+      "supplierCode": "PTPM11012-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1500x1100x19mm (CxPxA)",
+      "preço": 79,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 18.62,
+      "supplierCode": "PTPM11015-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1750x1100x19mm (CxPxA)",
+      "preço": 96.63,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 22.11,
+      "supplierCode": "PTPM11017-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2000x1100x19mm (CxPxA)",
+      "preço": 108.24,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 25.52,
+      "supplierCode": "PTPM11020-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2250x1100x19mm (CxPxA)",
+      "preço": 121.27,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 28.59,
+      "supplierCode": "PTPM11022-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2500x1100x19mm (CxPxA)",
+      "preço": 139.36,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 32.16,
+      "supplierCode": "PTPM11025-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2600x1100x19mm (CxPxA)",
+      "preço": 142.78,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 33.66,
+      "supplierCode": "PTPM11026-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2750x1100x19mm (CxPxA)",
+      "preço": 146.55,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 34.55,
+      "supplierCode": "PTPM11027-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1000x1200x19mm (CxPxA)",
+      "preço": 58.79,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 13.4,
+      "supplierCode": "PTPM12010-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1250x1200x19mm (CxPxA)",
+      "preço": 74.33,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 17.12,
+      "supplierCode": "PTPM12012-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1500x1200x19mm (CxPxA)",
+      "preço": 89.87,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 20.31,
+      "supplierCode": "PTPM12015-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1750x1200x19mm (CxPxA)",
+      "preço": 105.41,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 24.12,
+      "supplierCode": "PTPM12017-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2000x1200x19mm (CxPxA)",
+      "preço": 120.95,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 27.84,
+      "supplierCode": "PTPM12020-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2250x1200x19mm (CxPxA)",
+      "preço": 136.48,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 31.19,
+      "supplierCode": "PTPM12022-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2500x1200x19mm (CxPxA)",
+      "preço": 152.02,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 35.08,
+      "supplierCode": "PTPM12025-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2600x1200x19mm (CxPxA)",
+      "preço": 158.24,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 36.72,
+      "supplierCode": "PTPM12026-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2750x1200x19mm (CxPxA)",
+      "preço": 167.56,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 37.69,
+      "supplierCode": "PTPM12027-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Freio de segurança Picking",
+      "preço": 0.22,
+      "image": "/orcamento/.png",
+      "supplierUnitsPerPack": 2
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço para prateleiras metálicas c/ 400mm",
+      "preço": 3.2,
+      "image": "/orcamento/reforco.png",
+      "peso": 0.33,
+      "supplierCode": "PTTR400-GALVA",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço para prateleiras metálicas c/ 500mm",
+      "preço": 3.72,
+      "image": "/orcamento/reforco.png",
+      "peso": 0.42,
+      "supplierCode": "PTTR500-GALVA",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço para prateleiras metálicas c/ 600mm",
+      "preço": 3.99,
+      "image": "/orcamento/reforco.png",
+      "peso": 0.5,
+      "supplierCode": "PTTR600-GALVA",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço para prateleiras metálicas c/ 700mm",
+      "preço": 4.28,
+      "image": "/orcamento/reforco.png",
+      "peso": 0.58,
+      "supplierCode": "PTTR700-GALVA",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço para prateleiras metálicas c/ 800mm",
+      "preço": 4.54,
+      "image": "/orcamento/reforco.png",
+      "peso": 0.67,
+      "supplierCode": "PTTR800-GALVA",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço para prateleiras metálicas c/ 900mm",
+      "preço": 4.8,
+      "image": "/orcamento/reforco.png",
+      "peso": 0.75,
+      "supplierCode": "PTTR900-GALVA",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço para prateleiras metálicas c/ 1000mm",
+      "preço": 5.09,
+      "image": "/orcamento/reforco.png",
+      "peso": 0.83,
+      "supplierCode": "PTTR1000-GALVA",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço para prateleiras metálicas c/ 1100mm",
+      "preço": 5.36,
+      "image": "/orcamento/reforco.png",
+      "peso": 0.92,
+      "supplierCode": "PTTR1100-GALVA",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Reforço para prateleiras metálicas c/ 1200mm",
+      "preço": 5.63,
+      "image": "/orcamento/reforco.png",
+      "peso": 1,
+      "supplierCode": "PTTR1200-GALVA",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 3000x700mm (AxP)",
+      "preço": 52.63,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 13.45,
+      "supplierCode": "PTEC3070G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 3000x800mm (AxP)",
+      "preço": 53.56,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 13.73,
+      "supplierCode": "PTEC3080G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 3000x900mm (AxP)",
+      "preço": 54.24,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 14.02,
+      "supplierCode": "PTEC3090G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 3000x1100mm (AxP)",
+      "preço": 55.9,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 14.61,
+      "supplierCode": "PTEC30110G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 3000x1200mm (AxP)",
+      "preço": 58.95,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 14.92,
+      "supplierCode": "PTEC30120G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 3500x700mm (AxP)",
+      "preço": 58.29,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 15.15,
+      "supplierCode": "PTEC3570G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 3500x800mm (AxP)",
+      "preço": 59.2,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 15.43,
+      "supplierCode": "PTEC3580G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 3500x900mm (AxP)",
+      "preço": 59.88,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 15.72,
+      "supplierCode": "PTEC3590G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 3500x1000mm (AxP)",
+      "preço": 60.15,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 16.01,
+      "supplierCode": "PTEC35100G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 3500x1100mm (AxP)",
+      "preço": 61.56,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 16.31,
+      "supplierCode": "PTEC35110G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 3500x1200mm (AxP)",
+      "preço": 64.59,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 16.62,
+      "supplierCode": "PTEC35120G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 4000x700mm (AxP)",
+      "preço": 67.36,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 17.47,
+      "supplierCode": "PTEC4070G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 4000x800mm (AxP)",
+      "preço": 67.67,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 17.78,
+      "supplierCode": "PTEC4080G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 4000x900mm (AxP)",
+      "preço": 68.39,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 18.11,
+      "supplierCode": "PTEC4090G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 4000x1000mm (AxP)",
+      "preço": 68.62,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 18.45,
+      "supplierCode": "PTEC40100G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 4000x1100mm (AxP)",
+      "preço": 71.04,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 18.79,
+      "supplierCode": "PTEC40110G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 4000x1200mm (AxP)",
+      "preço": 73.54,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 19.15,
+      "supplierCode": "PTEC40120G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 4500x700mm (AxP)",
+      "preço": 72.91,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 19.41,
+      "supplierCode": "PTEC4570G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 4500x800mm (AxP)",
+      "preço": 73.54,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 19.69,
+      "supplierCode": "PTEC4580G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 4500x900mm (AxP)",
+      "preço": 73.89,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 19.98,
+      "supplierCode": "PTEC4590G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 4500x1100mm (AxP)",
+      "preço": 79.04,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 20.47,
+      "supplierCode": "PTEC45110G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 4500x1200mm (AxP)",
+      "preço": 79.59,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 20.99,
+      "supplierCode": "PTEC45120G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 5000x700mm (AxP)",
+      "preço": 81.09,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 21.49,
+      "supplierCode": "PTEC5070G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 5000x800mm (AxP)",
+      "preço": 81.79,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 21.84,
+      "supplierCode": "PTEC5080G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 5000x900mm (AxP)",
+      "preço": 82.31,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 22.02,
+      "supplierCode": "PTEC5090G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 5000x1000mm (AxP)",
+      "preço": 82.77,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 22.58,
+      "supplierCode": "PTEC50100G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 5000x1100mm (AxP)",
+      "preço": 87.73,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 22.98,
+      "supplierCode": "PTEC50110G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado com sapata 5000x1200mm (AxP)",
+      "preço": 88.15,
+      "image": "/orcamento/galvanizado.png",
+      "peso": 23.37,
+      "supplierCode": "PTEC50120G",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1000x1100x19mm (CxPxA)",
+      "preço": 23.6,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 12.22,
+      "supplierCode": "PTPA11010-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1250x1100x19mm (CxPxA)",
+      "preço": 29.49,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 15.27,
+      "supplierCode": "PTPA11012-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1500x1100x19mm (CxPxA)",
+      "preço": 32.16,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 18.66,
+      "supplierCode": "PTPA11015-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1750x1100x19mm (CxPxA)",
+      "preço": 41.24,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 22.09,
+      "supplierCode": "PTPA11017-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2000x1100x19mm (CxPxA)",
+      "preço": 42.87,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 25.53,
+      "supplierCode": "PTPA11020-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2250x1100x19mm (CxPxA)",
+      "preço": 53.06,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 28.45,
+      "supplierCode": "PTPA11022-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2500x1100x19mm (CxPxA)",
+      "preço": 58.95,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 32.02,
+      "supplierCode": "PTPA11025-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2600x1100x19mm (CxPxA)",
+      "preço": 61.32,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 33.25,
+      "supplierCode": "PTPA11026-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2750x1100x19mm (CxPxA)",
+      "preço": 64.84,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 35.03,
+      "supplierCode": "PTPA11027-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1000x1200x19mm (CxPxA)",
+      "preço": 25.73,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 13.33,
+      "supplierCode": "PTPA12010-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1250x1200x19mm (CxPxA)",
+      "preço": 32.16,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 16.66,
+      "supplierCode": "PTPA12012-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1500x1200x19mm (CxPxA)",
+      "preço": 38.57,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 20.36,
+      "supplierCode": "PTPA12015-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 1750x1200x19mm (CxPxA)",
+      "preço": 45.02,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 24.09,
+      "supplierCode": "PTPA12017-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2000x1200x19mm (CxPxA)",
+      "preço": 51.44,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 27.86,
+      "supplierCode": "PTPA12020-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2250x1200x19mm (CxPxA)",
+      "preço": 57.88,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 31.04,
+      "supplierCode": "PTPA12022-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2500x1200x19mm (CxPxA)",
+      "preço": 64.3,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 34.93,
+      "supplierCode": "PTPA12025-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2600x1200x19mm (CxPxA)",
+      "preço": 66.88,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 36.28,
+      "supplierCode": "PTPA12026-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Madeira. Aglom. 2750x1200x19mm (CxPxA)",
+      "preço": 70.74,
+      "image": "/orcamento/tampo madeira.png",
+      "peso": 38.22,
+      "supplierCode": "PTPA12027-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1000x400x19mm (CxPxA)",
+      "preço": 19.6,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 4.47,
+      "supplierCode": "PTPM4010-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1250x400x19mm (CxPxA)",
+      "preço": 24.77,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 5.71,
+      "supplierCode": "PTPM4012-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1500x400x19mm (CxPxA)",
+      "preço": 29.96,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 6.77,
+      "supplierCode": "PTPM4015-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 1750x400x19mm (CxPxA)",
+      "preço": 35.14,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 8.04,
+      "supplierCode": "PTPM4017-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2000x400x19mm (CxPxA)",
+      "preço": 40.32,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 9.28,
+      "supplierCode": "PTPM4020-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2250x400x19mm (CxPxA)",
+      "preço": 45.49,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 10.4,
+      "supplierCode": "PTPM4022-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2500x400x19mm (CxPxA)",
+      "preço": 50.68,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 14.76,
+      "supplierCode": "PTPM4025-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2600x400x19mm (CxPxA)",
+      "preço": null,
+      "image": "/orcamento/tampo metalico.png",
+      "priceOnRequest": true
+    },
+    {
+      "ref": 3,
+      "produto": "Prat. Painel Metálico 2750x400x19mm (CxPxA)",
+      "preço": 55.85,
+      "image": "/orcamento/tampo metalico.png",
+      "peso": 16.27,
+      "supplierCode": "PTPM4027-19",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 800x700mm",
+      "preço": 23.61,
+      "image": "/orcamento/galvanizado.png"
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 1000x1100mm",
+      "workbenchOnly": true,
+      "preço": 29,
+      "image": "/orcamento/galvanizado.png"
+    },
+    {
+      "ref": 3,
+      "produto": "Bastidor Picking Galvanizado 1000x1200mm",
+      "workbenchOnly": true,
+      "preço": 29,
+      "image": "/orcamento/galvanizado.png"
+    },
+    {
+      "ref": 3,
+      "produto": "Viga em tubo 50x30 c/ 1500mm RAL 7035",
+      "preço": 30.22,
+      "peso": 3.46,
+      "supplierCode": "PTLR1500",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Viga em tubo 50x30 c/ 1750mm RAL 7035",
+      "preço": 32.98,
+      "peso": 4.04,
+      "supplierCode": "PTLR1750",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Braço de separação com 400mm RAL 7035",
+      "preço": 13.72,
+      "peso": 0.6,
+      "supplierCode": "PTSH400",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Braço de separação com 500mm RAL 7035",
+      "preço": 15.11,
+      "peso": 0.75,
+      "supplierCode": "PTSH500",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Calço de nivelação Picking Galvanizado",
+      "preço": 0.76
+    },
+    {
+      "ref": 3,
+      "produto": "Bucha metálica Picking M8x75 (2 unidades)",
+      "preço": 4.47
+    },
+    {
+      "ref": 3,
+      "produto": "Distanciador bastidor-bastidor Picking c/ 100mm Galvanizado",
+      "preço": 2.42
+    },
+    {
+      "ref": 3,
+      "produto": "Distanciador bastidor-bastidor Picking c/ 200mm Galvanizado",
+      "preço": 4.82,
+      "peso": 0.38,
+      "supplierCode": "PTUB20",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Distanciador bastidor-bastidor Picking c/ 300mm Galvanizado",
+      "preço": 7.25
+    },
+    {
+      "ref": 3,
+      "produto": "Viga tubo oval c/ 1000mm RAL 7035",
+      "preço": 7.59,
+      "peso": 0.75,
+      "supplierCode": "PTLO1000",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Viga tubo oval c/ 1250mm RAL 7035",
+      "preço": 9.19,
+      "peso": 1.32,
+      "supplierCode": "PTLO1250",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Viga tubo oval c/ 1500mm RAL 7035",
+      "preço": 12.2,
+      "peso": 1.41,
+      "supplierCode": "PTLO1500",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Viga tubo oval c/ 1750mm RAL 7035",
+      "preço": 14.07,
+      "peso": 1.54,
+      "supplierCode": "PTLO1750",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Viga tubo oval c/ 2000mm RAL 7035",
+      "preço": 15.97,
+      "peso": 1.76,
+      "supplierCode": "PTLO2000",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Sapata metálica Picking com parafusos",
+      "preço": 2.21
+    },
+    {
+      "ref": 3,
+      "produto": "União de pilares Picking com 40mm",
+      "preço": 4.47
+    },
+    {
+      "ref": 3,
+      "produto": "Travessa de reforço para pneus c/ 400mm",
+      "preço": 6.71
+    },
+    {
+      "ref": 3,
+      "produto": "Travessa de reforço para pneus c/ 500mm",
+      "preço": 7.45
+    },
+    {
+      "ref": 3,
+      "produto": "Base de OSB 1500x500x22mm",
+      "preço": 35.66,
+      "peso": 9.84,
+      "supplierCode": "PTPO5015-RV",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Base de OSB 1750x500x22mm",
+      "preço": 35.66,
+      "peso": 11.57,
+      "supplierCode": "PTPO5017-RV",
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bancada Porteco com prateleira 2000x800x920mm (CxPxA) RAL 5005 / 7035 - TAB200-2-M",
+      "preço": 512.02,
+      "supplierCode": "TAB200-2M",
+      "image": "/orcamento/i1.jpg",
+      "peso": 61.7,
+      "priceOnRequest": false
+    },
+    {
+      "ref": 3,
+      "produto": "Bancada com prateleira 1200x800x820mm RAL 5005 / 7035",
+      "preço": 377.54,
+      "peso": 37,
+      "supplierCode": "TAB120-2",
+      "image": "/orcamento/i1.jpg"
+    },
+    {
+      "ref": 3,
+      "produto": "Bancada com prateleira 1200x800x920mm RAL 5005 / 7035",
+      "preço": 387.79,
+      "peso": 37.7,
+      "supplierCode": "TAB120-2M",
+      "image": "/orcamento/i1.jpg"
+    },
+    {
+      "ref": 3,
+      "produto": "Bancada com prateleira 1200x800x1020mm RAL 5005 / 7035",
+      "preço": 398.04,
+      "peso": 38.4,
+      "supplierCode": "TAB120-2H",
+      "image": "/orcamento/i1.jpg"
+    },
+    {
+      "ref": 3,
+      "produto": "Bancada com prateleira 1600x800x820mm RAL 5005 / 7035",
+      "preço": 434.54,
+      "peso": 46,
+      "supplierCode": "TAB160-2",
+      "image": "/orcamento/i1.jpg"
+    },
+    {
+      "ref": 3,
+      "produto": "Bancada com prateleira 1600x800x920mm RAL 5005 / 7035",
+      "preço": 444.79,
+      "peso": 46.7,
+      "supplierCode": "TAB160-2M",
+      "image": "/orcamento/i1.jpg"
+    },
+    {
+      "ref": 3,
+      "produto": "Bancada com prateleira 1600x800x1020mm RAL 5005 / 7035",
+      "preço": 455.04,
+      "peso": 47.4,
+      "supplierCode": "TAB160-2H",
+      "image": "/orcamento/i1.jpg"
+    },
+    {
+      "ref": 3,
+      "produto": "Bancada com prateleira 2000x800x820mm RAL 5005 / 7035",
+      "preço": 491.53,
+      "peso": 61,
+      "supplierCode": "TAB200-2",
+      "image": "/orcamento/i1.jpg"
+    },
+    {
+      "ref": 3,
+      "produto": "Bancada com prateleira 2000x800x1020mm RAL 5005 / 7035",
+      "preço": 512.02,
+      "peso": 62.4,
+      "supplierCode": "TAB200-2H",
+      "image": "/orcamento/i1.jpg"
+    }
+  ],
+  "shipping": [
+    {
+      "minKg": 0,
+      "maxKg": 40,
+      "price": 10.81
+    },
+    {
+      "minKg": 41,
+      "maxKg": 50,
+      "price": 12.01
+    },
+    {
+      "minKg": 51,
+      "maxKg": 60,
+      "price": 14.54
+    },
+    {
+      "minKg": 61,
+      "maxKg": 80,
+      "price": 17.8
+    },
+    {
+      "minKg": 81,
+      "maxKg": 100,
+      "price": 22.82
+    },
+    {
+      "minKg": 101,
+      "maxKg": 125,
+      "price": 28.6
+    },
+    {
+      "minKg": 126,
+      "maxKg": 150,
+      "price": 33.59
+    },
+    {
+      "minKg": 151,
+      "maxKg": 175,
+      "price": 36.45
+    },
+    {
+      "minKg": 176,
+      "maxKg": 200,
+      "price": 41.89
+    },
+    {
+      "minKg": 201,
+      "maxKg": 250,
+      "price": 42.87
+    },
+    {
+      "minKg": 251,
+      "maxKg": 300,
+      "price": 49.24
+    },
+    {
+      "minKg": 301,
+      "maxKg": 350,
+      "price": 53.96
+    },
+    {
+      "minKg": 351,
+      "maxKg": 400,
+      "price": 58.8
+    },
+    {
+      "minKg": 401,
+      "maxKg": 450,
+      "price": 65.21
+    },
+    {
+      "minKg": 451,
+      "maxKg": 500,
+      "price": 73.9
+    },
+    {
+      "minKg": 501,
+      "maxKg": 600,
+      "price": 79.6
+    },
+    {
+      "minKg": 601,
+      "maxKg": 700,
+      "price": 88.02
+    },
+    {
+      "minKg": 701,
+      "maxKg": 800,
+      "price": 104.7
+    },
+    {
+      "minKg": 801,
+      "maxKg": 900,
+      "price": 107.37
+    },
+    {
+      "minKg": 901,
+      "maxKg": 1000,
+      "price": 118.85
+    },
+    {
+      "minKg": 1001,
+      "maxKg": 2499,
+      "pricePerKg": 0.16
+    },
+    {
+      "minKg": 2500,
+      "maxKg": null,
+      "pricePerKg": 0.15
+    }
+  ],
+  "shippingFreeFrom": 500,
+  "sourceFile": "TABELA_EVORACKS_2026.01.pdf",
+  "validFrom": "Válida a partir de 13/04/2026",
+  "importedAt": "2026-12-23T11:17:46.975Z"
+}

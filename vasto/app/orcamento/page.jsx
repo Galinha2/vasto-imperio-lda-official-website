@@ -1,23 +1,20 @@
-import React from "react";
-import OrcamentoInputs from "@/components/orcamento/OrcamentoInputs";
-import ContactCard from "@/components/contacts/ContactCard";
+import ContactDetails from "@/components/contacts/ContactDetails";
+import ContactHeader from "@/components/contacts/ContactHeader";
+import ContactForm from "@/components/contacts/ContactForm";
 import { createPageMetadata } from "@/lib/seo";
 
 export const metadata = createPageMetadata({
-  title: "Orçamento para Racks e Estantes",
-  description: "Peça um orçamento gratuito para racks industriais, estantes metálicas, prateleiras e porta-paletes. Atendimento em Viseu, Benedita e em todo Portugal.",
+  title: "Apoio ao Cliente e Contactos",
+  description: "Contacte a Vasto Império para apoio sobre estantes, racks, configurações e encomendas. Fale com a equipa por telefone ou email.",
   path: "/orcamento",
 });
 
-export default function Orcamento() {
+export default function CustomerSupportPage() {
   return (
-    <main className="min-h-screen w-full overflow-hidden bg-[#f5f5f7]">
-      <div>
-        <OrcamentoInputs />
-        <div className="border-t border-[#e5e5e7]">
-          <ContactCard />
-        </div>
-      </div>
+    <main className="bg-[#f5f5f7] pt-[76px]">
+      <ContactHeader />
+      <ContactDetails />
+      <ContactForm />
     </main>
   );
 }

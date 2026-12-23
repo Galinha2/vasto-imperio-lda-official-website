@@ -14,6 +14,10 @@ import {IoImageOutline} from 'react-icons/io5';
 export default function ChatWidget({ preview = false }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(preview);
+  const [launcherVisible, setLauncherVisible] = useState(true);
+  const [interactionReady, setInteractionReady] = useState(preview);
+  const [welcomeVisible, setWelcomeVisible] = useState(false);
+  const [badgeVisible, setBadgeVisible] = useState(false);
   const [readIds, setReadIds] = useState([]);
   const [pageVisible, setPageVisible] = useState(true);
   const [thread, setThread] = useState(null);
@@ -33,10 +37,62 @@ export default function ChatWidget({ preview = false }) {
   const followMessages = useRef(true);
   const launcher = useRef(null);
   const screen = useRef(null);
+  const soundContext = useRef(null);
+  const soundUnlocked = useRef(false);
+  const arrivalSoundPlayed = useRef(false);
   const hidden = pathname.startsWith('/admin') && !preview;
   const [now, setNow] = useState(Date.now);
   const waitingSince = unansweredSince(messages);
   const delayed = waitingSince !== null && now - waitingSince >= CHAT_REPLY_WAIT_MS;
+  useEffect(() => {
+    if (hidden || preview) return;
+    const interact = () => {
+      soundUnlocked.current = true;
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (AudioContext && !soundContext.current) soundContext.current = new AudioContext();
+      if (soundContext.current?.state === 'suspended') soundContext.current.resume().catch(() => {});
+      setInteractionReady(true);
+      events.forEach(event => window.removeEventListener(event, interact));
+    };
+    const events = ['pointerdown', 'keydown', 'scroll', 'touchstart', 'wheel'];
+    events.forEach(event => window.addEventListener(event, interact, { once: true, passive: true }));
+    return () => { events.forEach(event => window.removeEventListener(event, interact)); };
+  }, [hidden, preview]);
+  useEffect(() => {
+    if (!interactionReady || hidden || preview || welcomeVisible || badgeVisible) return;
+    const timer = window.setTimeout(() => {
+      setWelcomeVisible(true);
+      const audio = soundContext.current;
+      if (audio?.state === 'running') playChatArrivalSound(audio, arrivalSoundPlayed);
+    }, 2200);
+    return () => window.clearTimeout(timer);
+  }, [interactionReady, hidden, preview, welcomeVisible, badgeVisible]);
+  useEffect(() => {
+    if (!welcomeVisible || hidden || preview) return;
+    const timer = window.setTimeout(() => { setWelcomeVisible(false); setBadgeVisible(true); }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [welcomeVisible, hidden, preview]);
+  useEffect(() => {
+    if (hidden || preview) return;
+    const unlock = () => {
+      const audio = soundContext.current;
+      if (audio?.state === 'suspended') audio.resume().then(() => {
+        if (welcomeVisible && !arrivalSoundPlayed.current) playChatArrivalSound(audio, arrivalSoundPlayed);
+      }).catch(() => {});
+      else if (welcomeVisible && audio?.state === 'running' && !arrivalSoundPlayed.current) playChatArrivalSound(audio, arrivalSoundPlayed);
+    };
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('keydown', unlock, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, [hidden, preview, welcomeVisible]);
+  useEffect(() => {
+    if (!welcomeVisible || hidden || preview || arrivalSoundPlayed.current || !soundUnlocked.current) return;
+    const audio = soundContext.current;
+    if (audio?.state === 'running') playChatArrivalSound(audio, arrivalSoundPlayed);
+  }, [welcomeVisible, hidden, preview]);
   useEffect(() => {
     if (waitingSince === null || !open || hidden) return;
     const update = () => setNow(Date.now());
@@ -199,11 +255,12 @@ export default function ChatWidget({ preview = false }) {
     finally { setBusy(false); setPendingMessage(''); }
   }
   if (hidden) return null;
-  return <div ref={screen} className={`${styles.widget} ${open ? styles.widgetOpen : ''}`}>
+  return <div ref={screen} className={`${styles.widget} ${open ? styles.widgetOpen : ''} ${launcherVisible ? styles.widgetVisible : styles.widgetHidden}`}>
     {open && <section className={styles.panel} role="dialog" aria-labelledby="chat-title" onKeyDown={e => { if (e.key === 'Escape') { if (confirmEnd) { e.stopPropagation(); cancelEnd(); } else close(); } }}>
-      <header className={styles.header}><div><p className={styles.eyebrow}>APOIO AO CLIENTE</p><h2 id="chat-title">Vasto Império<span className={styles.brandDot} aria-hidden="true" /></h2><p>Estamos aqui para ajudar.</p></div><button type="button" onClick={close} aria-label="Fechar conversa"><IoCloseOutline size={25} /></button></header>
+      <header className={styles.header}><div><p className={styles.eyebrow}>APOIO AO CLIENTE</p><h2 id="chat-title">Vasto Império<span className={styles.brandDot} aria-hidden="true" /></h2><p className={styles.onlineStatus}><span aria-hidden="true" />Online · estamos aqui para ajudar</p></div><button type="button" onClick={close} aria-label="Fechar conversa"><IoCloseOutline size={25} /></button></header>
+      <div className={styles.chatIntro} role="status"><strong>Vamos conversar.</strong><p>Estamos por aqui para ajudar no que precisar. Conte-nos o que procura e a nossa equipa responde assim que possível.</p></div>
       <div className={styles.messages} onScroll={event => { const node = event.currentTarget; followMessages.current = node.scrollHeight - node.scrollTop - node.clientHeight < 90; }} role="log" aria-label="Mensagens da conversa" aria-live="polite">
-        {!messages.length && <div className={styles.welcome}>Vamos conversar.<span>Conte-nos o que procura. A nossa equipa responde assim que possível.</span></div>}
+        <div className={`${styles.bubble} ${styles.theirs} ${styles.greetingBubble}`}><p>Olá! 👋 Estamos por aqui para ajudar no que precisar. Fale connosco se tiver alguma dúvida.</p><small>Vasto Império · Apoio ao cliente</small></div>
         {!thread && <div className={styles.identity}><label>O seu nome<input form="visitor-chat-form" required maxLength={100} autoComplete="name" value={name} onChange={e => setName(e.target.value)} /></label><label>Email (opcional)<input form="visitor-chat-form" type="email" maxLength={160} autoComplete="email" value={contact} onChange={e => setContact(e.target.value)} /></label></div>}
         {ended && <p role="status" className={styles.waiting}>Conversa terminada. Se precisar de mais ajuda, pode iniciar uma nova abaixo.</p>}
         {loading && <p>A ligar à conversa…</p>}
@@ -229,7 +286,23 @@ export default function ChatWidget({ preview = false }) {
         <p className={styles.privacy}>Se deixar um email e fechar o chat, enviamos a resposta por email. <a href="/politica-de-privacidade-e-cookies" target="_blank" rel="noopener noreferrer">Privacidade</a> · <a href="tel:+351928348117">Ligar agora</a></p>
       </form>
     </section>}
-    <button ref={launcher} type="button" className={styles.launcher} aria-expanded={open} aria-haspopup="dialog" onClick={() => open ? close() : setOpen(true)}><IoChatbubblesOutline size={24} /><span>{open ? 'Fechar conversa' : unread ? (unread === 1 ? '1 mensagem recebida' : `${unread} mensagens recebidas`) : 'Fale connosco'}</span>{!open && unread > 0 && <span className={styles.unreadBadge} aria-hidden="true">{unread}</span>}</button>
+    {!open && launcherVisible && welcomeVisible && <div className={styles.chatWelcome} role="status"><button type="button" className={styles.welcomeDismiss} aria-label="Fechar mensagem de boas-vindas" onClick={() => { setWelcomeVisible(false); setBadgeVisible(true); }}><IoCloseOutline size={16}/></button><strong>Olá! 👋</strong><span>Estamos por aqui para ajudar no que precisar. Fale connosco se tiver alguma dúvida.</span></div>}
+    <button ref={launcher} type="button" tabIndex={launcherVisible || open ? 0 : -1} className={styles.launcher} aria-expanded={open} aria-haspopup="dialog" onClick={() => { if (open) close(); else { setWelcomeVisible(false); setBadgeVisible(false); setOpen(true); } }} aria-label={open ? 'Fechar conversa' : 'Fale connosco pelo chat'}><IoChatbubblesOutline size={24} /><span>{open ? 'Fechar conversa' : unread ? (unread === 1 ? '1 mensagem recebida' : `${unread} mensagens recebidas`) : 'Fale connosco'}</span>{!open && badgeVisible && <span className={`${styles.unreadBadge} ${styles.unreadBadgeAlert}`} aria-hidden="true">1</span>}</button>
     {!open && unread > 0 && <span className={styles.srOnly} role="status" aria-live="polite">{unread === 1 ? 'Tem 1 mensagem por ler. Abra o chat.' : `Tem ${unread} mensagens por ler. Abra o chat.`}</span>}
   </div>;
+}
+
+function playChatArrivalSound(audio, playedRef) {
+  if (!audio || audio.state !== 'running' || playedRef.current) return;
+  try {
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    oscillator.type = 'sine'; oscillator.frequency.value = 740;
+    gain.gain.setValueAtTime(0.0001, audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.045, audio.currentTime + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.22);
+    oscillator.connect(gain); gain.connect(audio.destination);
+    oscillator.start(); oscillator.stop(audio.currentTime + 0.23);
+    playedRef.current = true;
+  } catch { /* The chat remains available if audio is unavailable. */ }
 }

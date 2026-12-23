@@ -18,13 +18,13 @@ export function createPageMetadata({ title, description, path, locale = "pt_PT",
       siteName: "Vasto Império",
       locale,
       type: "website",
-      ...(image && { images: [{ url: image }] }),
+      images: [{ url: image || "/og-vasto-imperio.png" }],
     },
     twitter: {
-      card: image ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title: brandedTitle,
       description,
-      ...(image && { images: [image] }),
+      images: [image || "/og-vasto-imperio.png"],
     },
   };
 }

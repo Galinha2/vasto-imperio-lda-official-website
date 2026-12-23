@@ -13,8 +13,14 @@ import { applyBaseDiscount, lineDiscount, lineNet } from "@/lib/quote-discounts.
 import generateBudgetPdf from "@/lib/generateBudgetPdf";
 import { notifySaleSaved } from "@/lib/admin/sale-updates.mjs";
 import { MdOutlineDelete } from "react-icons/md";
+import { useEvoracksCatalog } from "./useEvoracksCatalog";
+import { calculateEvoracksFreight } from "@/lib/evoracks-freight.mjs";
+
+const euroFormat = (value) => Number(value || 0).toLocaleString("pt-PT", { style: "currency", currency: "EUR" });
 
 export default function BudgetBuilder({ editSaleId = "", duplicateSaleId = "" }) {
+  const evoracks = useEvoracksCatalog();
+  const catalogProducts = [...orcamento.produtos.filter((item) => item.ref !== 3), ...evoracks.products];
   const [linhas, setLinhas] = useState([
     { produto: null, preco: 0, unidades: 0, total: 0, refCompleta: "", isPortes: false },
   ]);
@@ -77,6 +83,15 @@ export default function BudgetBuilder({ editSaleId = "", duplicateSaleId = "" })
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    if (!evoracks.ready) return;
+    const weights = new Map(evoracks.products.map((product) => [product.produto, product]));
+    setLinhas((current) => current.map((line) => {
+      const product = weights.get(line.produto);
+      return product && !Number(line.peso) ? { ...line, peso: Number(product.peso) || 0, supplierCode: product.supplierCode || "" } : line;
+    }));
+  }, [evoracks.ready, evoracks.products]);
 
   const nifLookupVersion = useRef(0);
   const selectCustomer = (customer) => {
@@ -144,6 +159,8 @@ export default function BudgetBuilder({ editSaleId = "", duplicateSaleId = "" })
     novasLinhas[index].produto = produtoObj.produto;
     novasLinhas[index].preco = isPortes ? 0 : produtoObj.preço;
     novasLinhas[index].refCompleta = produtoObj.refCompleta;
+    novasLinhas[index].peso = Number(produtoObj.peso) || 0;
+    novasLinhas[index].supplierCode = produtoObj.supplierCode || "";
     novasLinhas[index].isPortes = isPortes;
     novasLinhas[index].total = novasLinhas[index].unidades * (isPortes ? 0 : produtoObj.preço);
     setLinhas(novasLinhas);
@@ -177,6 +194,8 @@ export default function BudgetBuilder({ editSaleId = "", duplicateSaleId = "" })
   };
 
   const totalSemDesconto = linhas.reduce((acc, linha) => acc + linha.total, 0);
+  const pesoTotalEvoracks = linhas.reduce((sum, line) => sum + (Number(line.peso) || 0) * (Number(line.unidades) || 0), 0);
+  const portesEvoracks = calculateEvoracksFreight(pesoTotalEvoracks, evoracks.shipping);
   const totalComDesconto =
     linhas.reduce((acc, l) => {
       if (l.isPortes) return acc + l.total;
@@ -269,7 +288,7 @@ export default function BudgetBuilder({ editSaleId = "", duplicateSaleId = "" })
 
   const gerarRefCompleta = (refFamilia) => {
     let contador = 1;
-    return orcamento.produtos
+    return catalogProducts
       .filter((p) => p.ref === refFamilia)
       .map((p) => ({ ...p, refCompleta: `${refFamilia}.${contador++}` }));
   };
@@ -340,7 +359,7 @@ export default function BudgetBuilder({ editSaleId = "", duplicateSaleId = "" })
                   <div className="absolute left-0 z-30 mt-2 max-h-80 w-[min(88vw,34rem)] overflow-y-auto rounded-[22px] border border-[#e5e5e7] bg-white p-2 shadow-[0_16px_42px_rgba(0,0,0,0.14)]">
                     {[
                       ...new Set(
-                        orcamento.produtos
+                        catalogProducts
                           .filter(
                             (p) =>
                               p.produto
@@ -464,6 +483,7 @@ export default function BudgetBuilder({ editSaleId = "", duplicateSaleId = "" })
             Adicionar item personalizado
           </button>
         </div>
+        {evoracks.shipping.length > 0 && pesoTotalEvoracks > 0 && <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#f5f5f7] px-4 py-3 text-sm"><span className="text-[#55555b]">Peso estimado dos artigos EVORACKS: <strong>{pesoTotalEvoracks.toLocaleString("pt-PT", { maximumFractionDigits: 2 })} kg</strong></span><span className="font-semibold text-[#1d1d1f]">Portes estimados para a Vasto Império: {portesEvoracks == null ? "fora dos escalões importados" : euroFormat(portesEvoracks)}</span></div>}
 
         <p className="mt-4 text-xs leading-relaxed text-[#6e6e73]">Ao alterar o desconto base, este é aplicado a todos os artigos. Depois, pode definir um desconto diferente por linha: deixe o campo vazio para usar o desconto base ou indique 0% para retirar o desconto. Os portes não têm desconto.</p>
         </section>

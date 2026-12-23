@@ -185,7 +185,12 @@ export default async function Page({ params }) {
                 {String(product.galeria.length).padStart(2, "0")} {lang === "pt" ? "fotografias" : "photos"}
               </span>
             </header>
-            <Galeria images={product.galeria} alt={product.text} language={lang} />
+            <Galeria
+              images={product.galeria}
+              alt={product.text}
+              language={lang}
+              carousel={["racks-industriais", "estante-carga-ligeira", "estantes-picking"].includes(product.id)}
+            />
           </div>
         </section>
       )}

@@ -72,7 +72,7 @@ export default function LoadHandlingSimulatorPage() {
               className="group flex min-w-0 flex-col overflow-hidden rounded-[30px] border border-[#e5e5e7] bg-white shadow-[0_2px_12px_rgba(0,0,0,0.025)] transition duration-300 hover:-translate-y-1 hover:border-[#d7d8de] hover:shadow-[0_18px_40px_rgba(0,0,0,0.09)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--orange)"
             >
               <div className="relative h-56 bg-white sm:h-64">
-                <Image src={option.image} alt={option.alt} fill sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 30vw" className="object-contain p-7 transition duration-500 group-hover:scale-[1.035] sm:p-8" />
+                <Image src={option.image} alt={option.alt} fill sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 30vw" className="object-contain p-7 mix-blend-multiply transition duration-500 group-hover:scale-[1.035] sm:p-8" />
               </div>
               <div className="border-t border-[#f0f0f2] px-5 py-5 sm:px-6 sm:py-6">
                 <h2 className="text-xl font-semibold tracking-[-0.035em] text-[#1d1d1f] sm:text-2xl">{option.title}</h2>

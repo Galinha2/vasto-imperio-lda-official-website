@@ -7,7 +7,7 @@ import { useLanguage } from "@/components/header/LanguageContext";
 const tabs = {
   storage: [
     { id: "ligeiras", label: "Estantes ligeiras", href: "/simulador/estantes-ligeiras", image: "/prateleira inteira.png", alt: "Estante ligeira" },
-    { id: "picking", label: "Picking", href: "/simulador/pt/estantes-picking", image: "/produtos/9-Porteco Z60/i1.png", alt: "Estante picking" },
+    { id: "picking", label: "Picking", href: "/simulador/pt/estantes-picking", image: "/produtos/10-Porteco Z100/i1.png", alt: "Estante picking galvanizada" },
     { id: "racks", label: "Racks", href: "/simulador/racks", image: "/recorte_DSC4798-1_c_laranja-2.png", alt: "Rack industrial" },
   ],
   handling: [

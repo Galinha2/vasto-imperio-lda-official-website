@@ -1,0 +1,67 @@
+"use client";
+import { useRef, useState } from "react";
+import { useEvoracksCatalog } from "./useEvoracksCatalog";
+import { calculateEvoracksFreight } from "@/lib/evoracks-freight.mjs";
+
+const euro = (value) => Number(value || 0).toLocaleString("pt-PT", { style: "currency", currency: "EUR" });
+
+export default function EvoracksCatalogImport() {
+  const catalog = useEvoracksCatalog();
+  const inputRef = useRef(null);
+  const [file, setFile] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [selected, setSelected] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const [weightForEstimate, setWeightForEstimate] = useState("");
+  const ratesToShow = preview?.shipping || catalog.shipping;
+  const estimatedFreight = calculateEvoracksFreight(weightForEstimate, ratesToShow);
+
+  async function submit(action) {
+    if (!file || busy) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const form = new FormData(); form.append("pdf", file); form.append("action", action);
+      if (action === "apply") form.append("selectedAdditions", JSON.stringify(selected));
+      const response = await fetch("/api/admin/evoracks/import", { method: "POST", body: form, cache: "no-store" });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "A importação falhou.");
+      if (action === "preview") {
+        setPreview(body.preview);
+        setSelected(body.preview.additions.map((item) => item.key));
+        setNotice("Pré-visualização pronta. Confirme as referências antes de aplicar.");
+      } else {
+        setNotice(`Catálogo atualizado: ${body.totals.matched} artigos revistos, ${selected.length} referências novas e tabela de portes guardada.`);
+        setPreview(null); setFile(null); if (inputRef.current) inputRef.current.value = "";
+      }
+    } catch (reason) { setError(reason.message); }
+    finally { setBusy(false); }
+  }
+
+  return <section className="mx-auto max-w-[1180px] space-y-6">
+    <header><p className="text-xs font-semibold uppercase tracking-[.16em] text-(--orange)">Catálogo e custos</p><h1 className="mt-2 text-3xl font-semibold tracking-[-.05em] text-[#1d1d1f]">Tabelas de fornecedores</h1><div className="mt-5 max-w-3xl rounded-2xl border border-[#e5e5e7] bg-[#f7f7f9] p-4"><h2 className="font-semibold text-[#1d1d1f]">EVORACKS</h2><p className="mt-1 text-sm leading-6 text-[#6e6e73]">Importar tabela de preços, pesos e portes.</p></div><p className="mt-4 max-w-3xl text-sm leading-6 text-[#6e6e73]">Carregue o PDF da EVORACKS para atualizar preços e pesos dos artigos ref. 3 que já vendemos. A pré-visualização mostra as correspondências e permite escolher dimensões novas semelhantes.</p></header>
+    <div className="rounded-[26px] border border-[#e5e5e7] bg-white p-5 shadow-sm sm:p-7">
+      <label className="block text-sm font-semibold text-[#1d1d1f]" htmlFor="evoracks-pdf">Tabela de preços em PDF</label>
+      <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center"><input ref={inputRef} id="evoracks-pdf" type="file" accept="application/pdf,.pdf" onChange={(event) => { setFile(event.target.files?.[0] || null); setPreview(null); setError(""); }} className="min-w-0 flex-1 rounded-xl border border-[#dedee3] bg-[#f7f7f9] px-3 py-3 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-2 file:font-medium" /><button type="button" disabled={!file || busy} onClick={() => submit("preview")} className="rounded-full bg-[#0879c0] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{busy ? "A processar…" : "Analisar PDF"}</button></div>
+      <p className="mt-3 text-xs leading-5 text-[#77777d]">A análise limita-se às famílias ref. 3 já existentes no catálogo. As restantes famílias EVORACKS são ignoradas. Limite do ficheiro: 4 MB.</p>
+      {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {notice && <p role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+    </div>
+    <section className="rounded-[26px] border border-[#e5e5e7] bg-white p-5 shadow-sm sm:p-7">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-xs font-semibold uppercase tracking-[.14em] text-[#86868b]">EVORACKS · Portugal continental</p><h2 className="mt-1 text-xl font-semibold text-[#1d1d1f]">Portes por peso</h2><p className="mt-1 text-sm text-[#6e6e73]">{catalog.importedAt ? `Tabela importada · ${catalog.validFrom}` : "Escalões da tabela fornecida · válida desde 13/04/2026"}</p></div><label className="flex flex-col gap-1 text-xs font-medium text-[#6e6e73]">Simular peso total (kg)<input type="number" min="0" step="0.1" value={weightForEstimate} onChange={(event)=>setWeightForEstimate(event.target.value)} placeholder="Ex.: 75" className="h-11 w-44 rounded-full border border-[#e5e5e7] bg-[#f7f7f9] px-4 text-sm text-[#1d1d1f] outline-none focus:border-(--blue)" /></label></div>
+      {weightForEstimate && Number(weightForEstimate) > 0 && <p className="mt-4 rounded-xl bg-[#eef8ff] p-3 text-sm text-[#075985]">Portes estimados para {Math.ceil(Number(weightForEstimate)).toLocaleString("pt-PT")} kg: <strong>{estimatedFreight == null ? "sem escalão na tabela" : euro(estimatedFreight)}</strong></p>}
+      <div className="mt-5 overflow-x-auto rounded-2xl border border-[#e5e5e7]"><table className="w-full min-w-[380px] text-sm"><thead className="bg-[#f5f5f7] text-left text-xs uppercase text-[#6e6e73]"><tr><th className="p-3">Peso total</th><th className="p-3">Porte</th></tr></thead><tbody>{ratesToShow.map((rate)=><tr key={`${rate.minKg}-${rate.maxKg}`} className="border-t border-[#eeeef0]"><td className="p-3">{rate.maxKg == null ? `A partir de ${rate.minKg.toLocaleString("pt-PT")} kg` : `${rate.minKg.toLocaleString("pt-PT")}–${rate.maxKg.toLocaleString("pt-PT")} kg`}</td><td className="p-3 font-semibold">{rate.pricePerKg ? `${euro(rate.pricePerKg)} / kg` : euro(rate.price)}</td></tr>)}</tbody></table></div>
+      <p className="mt-3 text-xs leading-5 text-[#77777d]">A tabela do fornecedor indica envio gratuito a partir de 500 €. O simulador apresenta os portes por peso; confirma a condição de oferta conforme o valor líquido da encomenda ao fornecedor.</p>
+    </section>
+    {preview && <div className="space-y-5 rounded-[26px] border border-[#e5e5e7] bg-white p-5 shadow-sm sm:p-7">
+      <div><h2 className="text-xl font-semibold text-[#1d1d1f]">Resultado da análise</h2><p className="mt-1 text-sm text-[#6e6e73]">{preview.sourceFile} · {preview.validFrom || "Data de validade não identificada"}</p></div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{[["Referências encontradas",preview.totals.matched],["Preços alterados",preview.totals.priceChanges],["Pesos alterados",preview.totals.weightChanges],["Artigos do site sem correspondência",preview.totals.unmatchedInPdf],["Artigos do PDF fora do catálogo",preview.totals.notInSite]].map(([label,value])=><div key={label} className="rounded-2xl bg-[#f5f5f7] p-4"><div className="text-2xl font-semibold">{value}</div><div className="mt-1 text-xs text-[#6e6e73]">{label}</div></div>)}</div>
+      <div className="overflow-x-auto rounded-2xl border border-[#e5e5e7]"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-[#f5f5f7] text-xs uppercase text-[#6e6e73]"><tr><th className="p-3">Artigo do site</th><th className="p-3">Ref. fornecedor</th><th className="p-3">Preço atual → novo</th><th className="p-3">Peso novo</th><th className="p-3">PDF</th></tr></thead><tbody>{preview.matches.map((item)=><tr key={`${item.key}-${item.code}`} className="border-t border-[#eeeef0]"><td className="p-3">{item.product}</td><td className="p-3">{item.code}</td><td className="p-3">{euro(item.currentPrice)} → <strong>{euro(item.nextPrice)}</strong>{item.priceOnRequest&&<span className="ml-2 text-xs text-amber-700">sob consulta</span>}</td><td className="p-3">{item.nextWeightKg.toLocaleString("pt-PT")} kg</td><td className="p-3">p. {item.page}</td></tr>)}</tbody></table></div>
+      {!!preview.additions.length && <div><h3 className="font-semibold">Novas medidas semelhantes ({preview.additions.length})</h3><div className="mt-2 grid gap-2 sm:grid-cols-2">{preview.additions.map((item)=><label key={item.key} className="flex cursor-pointer gap-3 rounded-xl border border-[#e5e5e7] p-3 text-sm"><input type="checkbox" checked={selected.includes(item.key)} onChange={(event)=>setSelected((current)=>event.target.checked?[...current,item.key]:current.filter((key)=>key!==item.key))}/><span className="min-w-0"><strong className="block">{item.product}</strong><span className="text-xs text-[#6e6e73]">{item.code} · {euro(item.nextPrice)} · {item.nextWeightKg} kg · p. {item.page}</span></span></label>)}</div></div>}
+      <div className="rounded-xl bg-[#fff9e8] p-4 text-sm leading-6 text-[#735b17]">A comparação encontrou {preview.totals.priceChanges} diferenças de preço e {preview.totals.weightChanges} de peso. Os preços sob consulta não são convertidos em valores inventados. Os portes serão calculados com base no peso total dos artigos ref. 3 selecionados. A tabela também indica envio gratuito a partir de 500 €; esse benefício fica registado como condição informativa, pois o PDF apresenta PVP e não confirma o valor líquido da compra à Vasto Império.</div>
+      {!!preview.unmatchedProducts.length && <details className="rounded-2xl border border-[#e5e5e7] p-4"><summary className="cursor-pointer text-sm font-semibold">Ver {preview.unmatchedProducts.length} artigos atuais sem correspondência</summary><ul className="mt-3 grid gap-x-6 gap-y-1 text-xs text-[#6e6e73] sm:grid-cols-2">{preview.unmatchedProducts.map((name)=><li key={name}>{name}</li>)}</ul></details>}
+      <button type="button" disabled={busy} onClick={()=>submit("apply")} className="rounded-full bg-[#0879c0] px-6 py-3 text-sm font-semibold text-white disabled:opacity-50">{busy?"A guardar…":"Aplicar preços, pesos e portes"}</button>
+    </div>}
+  </section>;
+}

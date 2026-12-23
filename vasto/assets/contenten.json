@@ -20,8 +20,8 @@
         "url": "/sobre-nos"
       },
       {
-        "label": "Contact",
-        "url": "/contacto"
+        "label": "Customer support",
+        "url": "/orcamento"
       }
     ]
   },
@@ -104,10 +104,10 @@
   "homeCards": {
     "text": [
       {
-        "pageTitle": "Request Your Quote",
-        "title": "100% Free and Non-Binding Quotes",
-        "subTitle": "Receive a transparent quote for racks, shelving, and storage solutions, tailored to your local business needs.",
-        "button": "Request",
+        "pageTitle": "Customer support",
+        "title": "We are here to help.",
+        "subTitle": "Questions about products, dimensions, configurations, or an order? Talk directly with our team.",
+        "button": "Contact us",
         "url": "/orcamento",
         "image": "/work.png"
       },
@@ -123,8 +123,8 @@
   },
   "homeContacts": {
     "title": "Contact Vasto Império in Benedita and Viseu",
-    "subTitle": "Solutions with a 100% Free Quote",
-    "button": "Request",
+    "subTitle": "Contact us about products, proposals, or orders.",
+    "button": "Contact us",
     "url": "/orcamento",
     "text": [
       {
@@ -428,7 +428,7 @@
           "/produtos/estantes-picking/clientes/picking-pintada-detalhe.webp",
           "/produtos/estantes-picking/clientes/picking-galvanizada-lateral.webp"
         ],
-        "image": "/produtos/9-Porteco Z60/i1.png",
+        "image": "/produtos/10-Porteco Z100/i1.png",
         "width": 160,
         "text": "Picking Shelving with Shelves",
         "images": [
@@ -1164,15 +1164,16 @@
     ]
   },
   "orcamento": {
-    "title": "Request your 100% Free Quote Now",
+    "title": "Send us a message",
     "nome": "Name | Company",
     "phone": "Phone",
     "mail": "Email",
-    "body": "Message Text",
-    "anexo": "Attach",
-    "submit": "Send",
-    "send": "Sending Quote",
-    "success": "Quote Sent Successfully!",
+    "body": "Write your message here...",
+    "anexo": "Add photos or documents",
+    "submit": "Send message",
+    "send": "Sending your message",
+    "success": "Message sent successfully!",
+    "successMessage": "Our team has received your message and will get back to you as soon as possible.",
     "return": "Back to home page"
   },
   "sobreNos": {

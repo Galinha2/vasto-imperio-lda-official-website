@@ -20,8 +20,8 @@
         "url": "/sobre-nos"
       },
       {
-        "label": "Contacto",
-        "url": "/contacto"
+        "label": "Apoio ao cliente",
+        "url": "/orcamento"
       }
     ]
   },
@@ -104,10 +104,10 @@
   "homeCards": {
     "text": [
       {
-        "pageTitle": "Solicite o Seu Orçamento",
-        "title": "Orçamento gratuito e sem compromisso",
-        "subTitle": "Receba um orçamento transparente para racks, prateleiras e soluções de arrumação, adaptado às necessidades do seu negócio local.",
-        "button": "Pedir",
+        "pageTitle": "Apoio ao cliente",
+        "title": "Estamos aqui para ajudar.",
+        "subTitle": "Tem dúvidas sobre produtos, medidas, configurações ou uma encomenda? Fale diretamente com a nossa equipa.",
+        "button": "Contactar",
         "url": "/orcamento",
         "image": "/work.png"
       },
@@ -123,8 +123,8 @@
   },
   "homeContacts": {
     "title": "Contacte a Vasto Império em Benedita e Viseu",
-    "subTitle": "Soluções com orçamento gratuito e sem compromisso",
-    "button": "Pedir",
+    "subTitle": "Fale connosco para esclarecer dúvidas sobre produtos, propostas ou encomendas.",
+    "button": "Contactar",
     "url": "/orcamento",
     "text": [
       {
@@ -423,12 +423,12 @@
         "galeriaTitle": "Os nossos clientes",
         "galeria": [
           "/produtos/estantes-picking/clientes/picking-galvanizada-aglomerado.webp",
+          "/produtos/estantes-picking/clientes/picking-galvanizada-lateral.webp",
           "/produtos/estantes-picking/clientes/picking-pintada-perspetiva.webp",
           "/produtos/estantes-picking/clientes/picking-pintada-frente.webp",
-          "/produtos/estantes-picking/clientes/picking-pintada-detalhe.webp",
-          "/produtos/estantes-picking/clientes/picking-galvanizada-lateral.webp"
+          "/produtos/estantes-picking/clientes/picking-pintada-detalhe.webp"
         ],
-        "image": "/produtos/9-Porteco Z60/i1.png",
+        "image": "/produtos/10-Porteco Z100/i1.png",
         "width": 160,
         "text": "Estantes de Picking com Tampos",
         "images": [
@@ -979,15 +979,16 @@
     ]
   },
   "orcamento": {
-    "title": "Peça uma proposta para o seu espaço",
+    "title": "Envie-nos uma mensagem",
     "nome": "Nome | Empresa",
     "phone": "Telemóvel",
     "mail": "E-mail",
-    "body": "Texto da Mensagem",
-    "anexo": "Anexar",
-    "submit": "Enviar",
-    "send": "A Enviar Orçamento",
-    "success": "Orçamento Enviado com Sucesso!",
+    "body": "Escreva aqui a sua mensagem...",
+    "anexo": "Adicionar fotografias ou documentos",
+    "submit": "Enviar mensagem",
+    "send": "A enviar a sua mensagem",
+    "success": "Mensagem enviada com sucesso!",
+    "successMessage": "A equipa recebeu o seu contacto e responderá assim que possível.",
     "return": "Voltar à página inicial"
   },
   "sobreNos": {

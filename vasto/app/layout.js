@@ -92,6 +92,13 @@ export const metadata = {
     siteName: "Vasto Império",
     locale: "pt_PT",
     type: "website",
+    images: [{ url: "/og-vasto-imperio.png", width: 1200, height: 630, alt: "Vasto Império — racks e estantes para armazenagem" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Estantes Metálicas e Racks em Viseu e Portugal | Vasto Império",
+    description: "Racks industriais, estantes metálicas e soluções de armazenagem. Apoio em Viseu e Benedita, com entregas em Portugal.",
+    images: ["/og-vasto-imperio.png"],
   },
 }
 

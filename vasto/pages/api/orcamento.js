@@ -9,6 +9,12 @@ export const config = {
   api: { bodyParser: false }, // necessário para multipart/form-data
 };
 
+const escapeHtml = (value = "") => String(value).replace(/[&<>"']/g, (character) => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+}[character]));
+
+const fieldValue = (value) => Array.isArray(value) ? String(value[0] || "") : String(value || "");
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method Not Allowed" });
@@ -29,13 +35,15 @@ export default async function handler(req, res) {
       });
     });
 
-    const nameStr = Array.isArray(fields.name) ? fields.name[0] : fields.name || "";
-    const emailStr = Array.isArray(fields.email) ? fields.email[0] : fields.email || "";
-    const phoneStr = Array.isArray(fields.phone) ? fields.phone[0] : fields.phone || "";
-    const bodyStr = Array.isArray(fields.body) ? fields.body[0] : fields.body || "";
+    const nameStr = fieldValue(fields.name).trim();
+    const emailStr = fieldValue(fields.email).trim();
+    const phoneStr = fieldValue(fields.phone).trim();
+    const bodyStr = fieldValue(fields.body).trim();
+    const topicStr = fieldValue(fields.topic).trim();
+    const referenceStr = fieldValue(fields.reference).trim();
 
-    if (!nameStr.trim() || !emailStr.trim() || !bodyStr.trim()) {
-      return res.status(400).json({ error: "Campos obrigatórios não preenchidos" });
+    if (!nameStr || !emailStr || !bodyStr || !topicStr || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailStr)) {
+      return res.status(400).json({ error: "Preencha os campos obrigatórios e indique um email válido." });
     }
 
     const smtpPort = Number(process.env.SMTP_PORT);
@@ -56,12 +64,17 @@ export default async function handler(req, res) {
     if (files.attachment) {
       const fileArray = Array.isArray(files.attachment) ? files.attachment.slice(0, 3) : [files.attachment];
       for (const file of fileArray) {
+        if (!file || (!String(file.mimetype || "").startsWith("image/") && file.mimetype !== "application/pdf")) {
+          return res.status(400).json({ error: "Os anexos devem ser imagens ou ficheiros PDF." });
+        }
         attachments.push({
-          filename: file.originalFilename,
+          filename: String(file.originalFilename || "anexo").replace(/[\r\n]/g, ""),
           content: fs.readFileSync(file.filepath),
         });
       }
     }
+
+    const detailsRow = (label, value) => `<tr><td style="padding:10px 0;width:170px;color:#6e6e73;vertical-align:top"><strong>${escapeHtml(label)}</strong></td><td style="padding:10px 0;color:#1d1d1f">${escapeHtml(value || "—")}</td></tr>`;
 
     const html = `
 <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f2f2f2;padding:20px;font-family:Arial,sans-serif;">
@@ -70,33 +83,30 @@ export default async function handler(req, res) {
       <table width="600" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border-radius:8px;padding:20px;">
         <tr>
           <td style="text-align:center;padding-bottom:20px;">
-            <h2 style="margin:0;color:#333;">Novo Pedido de Orçamento</h2>
+            <h2 style="margin:0;color:#1d1d1f;">Novo contacto pelo site</h2>
           </td>
         </tr>
         <tr>
           <td style="padding:10px 0;">
-            <strong>Nome:</strong><br/>
-            <span>${nameStr}</span>
+            <strong>Nome / empresa</strong><br/>
+            <span>${escapeHtml(nameStr)}</span>
           </td>
         </tr>
         <tr>
           <td style="padding:10px 0;">
             <strong>Email:</strong><br/>
-            <span>${emailStr}</span>
+            <span>${escapeHtml(emailStr)}</span>
           </td>
         </tr>
         <tr>
           <td style="padding:10px 0;">
             <strong>Telemóvel:</strong><br/>
-            <span>${phoneStr || "Não indicado"}</span>
+            <span>${escapeHtml(phoneStr || "Não indicado")}</span>
           </td>
         </tr>
         <tr>
           <td style="padding:10px 0;">
-            <strong>Mensagem:</strong><br/>
-            <div style="margin-top:5px;white-space:pre-line;">
-              ${bodyStr}
-            </div>
+            <table width="100%" cellpadding="0" cellspacing="0">${detailsRow("Motivo do contacto", topicStr)}${referenceStr ? detailsRow("Referência", referenceStr) : ""}<tr><td colspan="2" style="padding-top:12px"><strong>Mensagem</strong><div style="margin-top:8px;white-space:pre-line">${escapeHtml(bodyStr)}</div></td></tr></table>
           </td>
         </tr>
         <tr>
@@ -113,7 +123,7 @@ export default async function handler(req, res) {
       from: process.env.SMTP_USER,
       to: process.env.RECEIVER_EMAIL,
       replyTo: emailStr,
-      subject: `${nameStr} | Novo orçamento`,
+      subject: `Contacto pelo site | ${topicStr} | ${nameStr}`.replace(/[\r\n]/g, " ").slice(0, 180),
       html,
       attachments,
     });

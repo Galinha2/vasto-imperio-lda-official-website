@@ -15,6 +15,8 @@ import { copyDrawingImage } from "@/lib/copy-drawing-image.mjs";
 import { useSimulatorCart, CartContents } from "@/components/simulador/SimulatorCart";
 import { cartDrawing } from "@/components/simulador/cart-images";
 import orcamento from "@/assets/orcamento.json";
+import { useEvoracksCatalog } from "./useEvoracksCatalog";
+import { calculateEvoracksFreight } from "@/lib/evoracks-freight.mjs";
 
 const simuladores = [
   { id: "ligeiras", label: "Estantes ligeiras", description: "Carga manual e prateleiras", image: "/prateleira inteira.png", Component: SimulatorEstantesLigeiras },
@@ -24,6 +26,8 @@ const simuladores = [
 ];
 
 export default function SimulatorAdmin() {
+  const evoracks = useEvoracksCatalog();
+  const liveCatalog = [...orcamento.produtos.filter((produto) => produto.ref !== 3), ...evoracks.products];
   const cart = useSimulatorCart();
   const [simuladorAtivo, setSimuladorAtivo] = useState("ligeiras");
   const [aExportar, setAExportar] = useState(false);
@@ -47,7 +51,7 @@ export default function SimulatorAdmin() {
   const receberDadosOrcamento = useCallback((data) => {
     setQuoteData((current) => JSON.stringify(current) === JSON.stringify(data) ? current : data);
   }, []);
-  const produtosCatalogo = orcamento.produtos.map((produto, index, todos) => ({
+  const produtosCatalogo = liveCatalog.map((produto, index, todos) => ({
     ...produto,
     refCompleta: `${produto.ref}.${todos.slice(0, index).filter((item) => item.ref === produto.ref).length + 1}`,
   }));
@@ -87,7 +91,17 @@ export default function SimulatorAdmin() {
     return () => controller.abort();
   }, [nifCliente, savedCustomer]);
 
-  const effectiveQuote = cart?.entries.length ? cart.quote : quoteData;
+  const sourceQuote = cart?.entries.length ? cart.quote : quoteData;
+  const currentPriceByName = new Map(evoracks.products.map((product) => [product.produto, product]));
+  const effectiveQuote = sourceQuote?.items ? { ...sourceQuote, items: sourceQuote.items.map((line) => {
+    const matched = currentPriceByName.get(typeof line.produto === "string" ? line.produto : line.produto?.produto);
+    if (!matched) return line;
+    const preco = Number(matched["preço"]) || 0;
+    return { ...line, preco, peso: Number(matched.peso) || 0, supplierCode: matched.supplierCode || "", total: (Number(line.unidades) || 0) * preco };
+  }) } : sourceQuote;
+  const simulatorWeightKg = (effectiveQuote?.items || []).reduce((sum, line) => sum + (Number(line.peso) || 0) * (Number(line.unidades) || 0), 0)
+    + produtosExtra.reduce((sum, line) => sum + (Number(line.produto?.peso) || 0) * (Number(line.unidades) || 0), 0);
+  const simulatorFreightEstimate = calculateEvoracksFreight(simulatorWeightKg, evoracks.shipping);
   async function obterImagem() {
     if (cart?.entries.length) return cartDrawing(cart.entries);
     const drawing = capturaRef.current?.querySelector('svg[role="img"]');
@@ -138,6 +152,8 @@ export default function SimulatorAdmin() {
             unidades: quantidade,
             preco,
             total: quantidade * preco,
+            peso: Number(item.produto.peso) || 0,
+            supplierCode: item.produto.supplierCode || "",
             isPortes: String(item.produto.ref) === "0",
           };
         }),
@@ -220,6 +236,7 @@ export default function SimulatorAdmin() {
       pesquisaProdutoExtra={pesquisaProdutoExtra}
       setPesquisaProdutoExtra={setPesquisaProdutoExtra}
       produtosCatalogo={produtosCatalogo}
+      shippingEstimate={evoracks.shipping.length && simulatorWeightKg > 0 ? { weightKg: simulatorWeightKg, amount: simulatorFreightEstimate } : null}
       emailCliente={emailCliente} setEmailCliente={setEmailCliente}
       telefoneCliente={telefoneCliente} setTelefoneCliente={setTelefoneCliente}
       onCustomerSelect={(customer) => { setEmailCliente(customer.email || ""); setTelefoneCliente(customer.phone || ""); setSavedCustomer(customer); setNomeCliente(customer.name); setNifCliente(customer.nif); }}

@@ -16,15 +16,15 @@ import AdminSalesNotifications from "./AdminSalesNotifications";
 
 const sections = [
   { href: "/admin", label: "Vendas", Icon: IoStatsChartOutline },
-  { href: "/admin/estatisticas", label: "Estatísticas", Icon: IoPieChartOutline },
-  { href: "/admin/comissoes", label: "Comissões", Icon: IoWalletOutline },
+  { href: "/admin/simulador", label: "Configurador", Icon: IoConstructOutline },
   { href: "/admin/orcamentos", label: "Orçamentos", Icon: IoDocumentTextOutline },
+  { href: "/admin/conversas", label: "Conversas", Icon: IoChatbubblesOutline },
   { href: "/admin/entregas", label: "Entregas", Icon: IoCalendarOutline },
-  { href: "/admin/evoracks", label: "Tabelas fornecedores", Icon: IoPricetagOutline },
   { href: "/admin/clientes", label: "Clientes", Icon: IoPeopleOutline },
   { href: "/admin/emails", label: "Emails enviados", Icon: IoMailOutline },
-  { href: "/admin/simulador", label: "Configurador", Icon: IoConstructOutline },
-  { href: "/admin/conversas", label: "Conversas", Icon: IoChatbubblesOutline },
+  { href: "/admin/evoracks", label: "Tabelas fornecedores", Icon: IoPricetagOutline },
+  { href: "/admin/comissoes", label: "Comissões", Icon: IoWalletOutline },
+  { href: "/admin/estatisticas", label: "Estatísticas", Icon: IoPieChartOutline },
   { href: "/admin/definicoes", label: "Definições", Icon: IoSettingsOutline },
 ];
 

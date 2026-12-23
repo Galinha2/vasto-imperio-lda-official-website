@@ -1,8 +1,5 @@
 import pdfjs from "pdfjs-dist/legacy/build/pdf.js";
-import { createRequire } from "node:module";
-
-const require = createRequire(import.meta.url);
-const baseCatalog = require("../../assets/orcamento.json");
+import baseCatalog from "../../assets/orcamento.json";
 
 const PRICE_PAGES = Array.from({ length: 14 }, (_, index) => index + 30);
 const RELATED_PAGES = [42, 43];

@@ -32,10 +32,11 @@ export async function GET(request, { params }) {
     const resource = new URL(request.url).searchParams.get('resource');
     const proposal = await readProposal(id);
     if (resource === 'customer-page') {
-      if (!proposal?.accepted || proposal.revoked || !proposal.accepted.linkCiphertext) {
+      const sealedToken = proposal?.linkCiphertext || proposal?.accepted?.linkCiphertext;
+      if (!proposal || proposal.revoked || !sealedToken) {
         return NextResponse.json({ error: 'A página privada desta adjudicação não está disponível.' }, { status: 404, headers: noStore });
       }
-      const token = openProposalToken(proposal.id, proposal.accepted.linkCiphertext);
+      const token = openProposalToken(proposal.id, sealedToken);
       return NextResponse.redirect(new URL(`/proposta/${proposal.id}/${token}`, request.url), { status: 303, headers: noStore });
     }
     if (resource === 'proof') {
@@ -52,6 +53,10 @@ export async function GET(request, { params }) {
     if (resource === 'notifications') {
       if (!proposal?.accepted) return NextResponse.json({ error: 'Adjudicação não encontrada.' }, { status: 404 });
       return NextResponse.json(notificationStates(proposal), { headers: noStore });
+    }
+    if (resource === 'admin-status') {
+      if (!proposal) return NextResponse.json({ error: 'Proposta não encontrada.' }, { status: 404, headers: noStore });
+      return NextResponse.json({ revoked: Boolean(proposal.revoked), available: Boolean(proposal.linkCiphertext || proposal.accepted?.linkCiphertext) }, { headers: noStore });
     }
     return NextResponse.json({ error: 'Ação da proposta inválida.' }, { status: 404, headers: noStore });
   } catch (error) {
@@ -87,6 +92,13 @@ export async function POST(request, { params }) {
       if (channel === 'approval' && proposal.accepted.review?.status !== 'approved') return NextResponse.json({ error: 'Aprove primeiro a adjudicação.' }, { status: 409 });
       await notifyProposalAction(null, { id: proposal.id, quotes: proposal.quotes.map((item) => item.quote) }, { action: channel === 'approval' ? 'approved' : 'accept', channel: channel === 'approval' ? 'customer' : channel, retryFailed: true });
       return NextResponse.json(notificationStates(await readProposal(proposal.id)), { headers: noStore });
+    }
+    if (body.action === 'links') {
+      if (typeof body.revoked !== 'boolean') return NextResponse.json({ error: 'Estado das ligações inválido.' }, { status: 400, headers: noStore });
+      const proposal = await readProposal(id);
+      if (!proposal) return NextResponse.json({ error: 'Proposta não encontrada.' }, { status: 404, headers: noStore });
+      if (proposal.revoked !== body.revoked) await commitProposal(proposal, { ...proposal, revoked: body.revoked }, []);
+      return NextResponse.json({ revoked: body.revoked }, { headers: noStore });
     }
     return NextResponse.json({ error: 'Ação da proposta inválida.' }, { status: 400 });
   } catch (error) {

@@ -6,6 +6,7 @@ import { attachmentAccept, attachmentType } from '@/lib/email/attachments.mjs';
 import { emailSignature } from '@/lib/email/signature.mjs';
 import styles from './QuoteEmailButton.module.css';
 import AdminEmailSendingOverlay from './AdminEmailSendingOverlay';
+import { playSuccessCue, prepareSuccessCue } from '@/lib/ui/send-cue.mjs';
 
 export default function CustomerMailingButton({ customers, loading }) {
   const recipients = useMemo(() => mailingRecipients(customers), [customers]);
@@ -26,11 +27,13 @@ export default function CustomerMailingButton({ customers, loading }) {
   }
   async function send(event) {
     event.preventDefault(); if (busy || !confirmed || !selected.length) return;
+    prepareSuccessCue();
     setBusy(true); setError('');
     try {
       const body = new FormData(); body.append('subject', subject); body.append('message', message); body.append('recipients', JSON.stringify(selected)); files.forEach(file => body.append('attachments', file));
       const response = await fetch('/api/admin/customer-email', {method:'POST', body});
       const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Não foi possível confirmar o envio. Consulte os Enviados antes de repetir.');
+      if (data.sent > 0) playSuccessCue();
       setResult(data);
     } catch (failure) { setError(failure.message); setConfirmed(false); }
     finally { setBusy(false); }

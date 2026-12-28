@@ -25,8 +25,7 @@ export async function sendMailWithSentCopy(transporter, options, dependencies = 
     client.on("error", () => {});
     await client.connect();
     stage = "folders";
-    const folders = await client.list();
-    const sent = env.IMAP_SENT_FOLDER || folders.find((folder) => folder.specialUse === "\\Sent")?.path;
+    const sent = env.IMAP_SENT_FOLDER || (await client.list()).find((folder) => folder.specialUse === "\\Sent")?.path;
     if (!sent) throw new Error("Pasta Enviados não identificada; configure IMAP_SENT_FOLDER.");
     stage = "folder-access";
     const lock = await client.getMailboxLock(sent);

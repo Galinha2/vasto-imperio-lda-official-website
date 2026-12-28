@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { IoSparklesOutline, IoMailOutline } from "react-icons/io5";
 import AdminEmailSendingOverlay from "./AdminEmailSendingOverlay";
+import { playSuccessCue, prepareSuccessCue } from "@/lib/ui/send-cue.mjs";
 
 export default function QuoteEmailButton({ prepare, sale, groupSales, compact = false, menuItem = false, inlineAction = false, initialEmail = "", followUp = false }) {
   const [includeProposal, setIncludeProposal] = useState(true);
@@ -80,7 +81,7 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
     finally { setImproving(false); }
   }
   async function send(event) {
-    event.preventDefault(); setBusy(true); setSending(true); setError("");
+    event.preventDefault(); prepareSuccessCue(); setBusy(true); setSending(true); setError("");
     try {
       const payload = new FormData();
       if (includeProposal) { payload.append("includeProposal", "true"); payload.append("deliveryIncluded", String(deliveryIncluded)); payload.append("assemblyIncluded", String(assemblyIncluded)); }
@@ -92,6 +93,7 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
       const response = await fetch("/api/admin/quote-email", { method: "POST", body: payload });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Não foi possível enviar.");
+      playSuccessCue();
       setSent(true);
       window.dispatchEvent(new CustomEvent("admin:email-sent", { detail: { sales: result.sentSales || [] } }));
       if (result.trackingWarning) setError(result.trackingWarning);

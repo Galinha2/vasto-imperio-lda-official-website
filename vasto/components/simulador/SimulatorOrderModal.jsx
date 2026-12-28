@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { trackSimulatorOrder } from "@/lib/google-ads.mjs";
 import { quoteFilename } from "@/lib/quote-filenames.mjs";
 import generateBudgetPdf from "@/lib/generateBudgetPdf";
+import BrandedSendingOverlay from "@/components/loadings/BrandedSendingOverlay";
+import { playSuccessCue, prepareSuccessCue } from "@/lib/ui/send-cue.mjs";
 
 const initialForm = {
   nome: "",
@@ -63,6 +65,7 @@ export default function SimulatorOrderModal({ open, onClose, total, details, ite
   const setField = (field, value) => setForm((current) => ({ ...current, [field]: value }));
   async function submit(event) {
     event.preventDefault();
+    prepareSuccessCue();
     setSubmitting(true);
     setSendStage("preparing");
     setError("");
@@ -87,14 +90,14 @@ export default function SimulatorOrderModal({ open, onClose, total, details, ite
           return fetch(dataUrl).then((response) => response.blob());
         };
       }
-      let image3dBlob = null;
-      if (!equipment) {
+      setSendStage("documents");
+      const generateImage3d = async () => {
+        if (equipment) return null;
         const { capture3dDrawing } = await import("@/lib/admin/rack-3d-export.mjs");
         const image3d = await capture3dDrawing(cartOrder ? cartConfigurations : [{ preview3d }], { english });
-        image3dBlob = await (await fetch(image3d)).blob();
-      }
-      setSendStage("documents");
-      const budgetPdf = await generateBudgetPdf({
+        return (await fetch(image3d)).blob();
+      };
+      const generatePdf = () => generateBudgetPdf({
         source: "simulador",
         linhas: items,
         descontoSelecionado: discountPercent,
@@ -103,23 +106,32 @@ export default function SimulatorOrderModal({ open, onClose, total, details, ite
         nomeClienteManual: form.nome,
         returnBlob: true,
       });
+      const imageProfiles = [[3, 0.96], [2.4, 0.94], [1.8, 0.92], [1.2, 0.88]];
+      // Start independent document work together, preserving the existing image quality and fallback sizes.
+      const [budgetPdf, image3dBlob, firstImage] = await Promise.all([
+        generatePdf(),
+        generateImage3d(),
+        createImage(...imageProfiles[0]),
+      ]);
       const orderData = JSON.stringify({ ...form, montagem: equipment ? undefined : form.montagem, total, detalhes: details, artigos: items, idioma: english ? "en" : "pt", tipoEncomenda: cartOrder ? "carrinho" : equipment ? "equipamento" : "estante", configuracoes: cartOrder ? cartConfigurations : undefined });
       const maxRequestBytes = 3.9 * 1024 * 1024;
       const multipartMarginBytes = 96 * 1024;
       const fixedRequestBytes = budgetPdf.size + (image3dBlob?.size || 0) + new Blob([orderData]).size + multipartMarginBytes;
-      const imageProfiles = [[3, 0.96], [2.4, 0.94], [1.8, 0.92], [1.2, 0.88]];
-      let imageBlob = null;
+      let imageBlob = firstImage;
       let estimatedBytes = fixedRequestBytes;
       // Começa com uma imagem nítida e reduz gradualmente apenas se o pedido se aproximar do limite da Vercel.
-      for (const [pixelRatio, quality] of imageProfiles) {
+      for (const [pixelRatio, quality] of imageProfiles.slice(1)) {
+        if (fixedRequestBytes + imageBlob.size <= maxRequestBytes) break;
         const candidate = await createImage(pixelRatio, quality);
         estimatedBytes = fixedRequestBytes + candidate.size;
         if (estimatedBytes <= maxRequestBytes) {
           imageBlob = candidate;
           break;
         }
+        imageBlob = candidate;
       }
-      if (!imageBlob) {
+      estimatedBytes = fixedRequestBytes + imageBlob.size;
+      if (estimatedBytes > maxRequestBytes) {
         const sizeInMb = (estimatedBytes / (1024 * 1024)).toLocaleString(english ? "en-IE" : "pt-PT", { maximumFractionDigits: 1 });
         throw new Error(english ? `The order files are ${sizeInMb} MB and exceed the upload limit. Please contact us to place this order.` : `Os ficheiros da encomenda ocupam ${sizeInMb} MB e excedem o limite de envio. Contacte-nos para concluir esta encomenda.`);
       }
@@ -145,6 +157,7 @@ export default function SimulatorOrderModal({ open, onClose, total, details, ite
         throw new Error(english ? "The server returned an invalid response. Please try again." : "O servidor devolveu uma resposta inválida. Tente novamente.");
       }
       if (!response.ok) throw new Error(result.error || (english ? "Could not submit the order." : "Não foi possível enviar a encomenda."));
+      playSuccessCue();
       setSent(true);
       onSent?.();
       trackSimulatorOrder();
@@ -164,16 +177,7 @@ export default function SimulatorOrderModal({ open, onClose, total, details, ite
   return (
     <div className={styles.overlay}>
       <section role="dialog" aria-modal="true" aria-labelledby="simulator-order-title" aria-busy={submitting} className={styles.panel}>
-        {submitting && <div className={styles.sendingOverlay} role="status" aria-live="polite" aria-atomic="true">
-          <div className={styles.sendingContent}>
-            <span className={styles.sendingSpinner} aria-hidden="true"><span /></span>
-            <p className={styles.sendingBrand}>Vasto Império</p>
-            <h2 className={styles.sendingTitle}>{text.sendingTitle}</h2>
-            <p className={styles.sendingText}>{text.sendingText}</p>
-            <div className={styles.sendingProgress} aria-hidden="true"><span /></div>
-            <p className={styles.sendingHint}>{text.sendingHint}</p>
-          </div>
-        </div>}
+        {submitting && <BrandedSendingOverlay title={text.sendingTitle} text={text.sendingText} hint={text.sendingHint} />}
         {sent ? (
           <div className={styles.success}>
             <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-emerald-50 text-2xl text-emerald-600" aria-hidden="true">✓</span>

@@ -58,7 +58,9 @@ export async function createProposal({ saleIds, recipient, deliveryIncluded = fa
     quotes.push({ saleId, identity: proposalIdentity(sale), quote });
   }
   const token = randomBytes(32).toString('base64url');
-  const proposal = { id: randomUUID(), tokenHash: digest(token), createdAt: new Date().toISOString(), recipient,
+  const proposalId = randomUUID();
+  const proposal = { id: proposalId, tokenHash: digest(token), createdAt: new Date().toISOString(), recipient,
+    linkCiphertext: sealProposalToken(proposalId, token),
     deliveryIncluded, assemblyIncluded, iban: PROPOSAL_IBAN, quotes, accepted: null, contact: null, revoked: false };
   await (deps.insertProposal || repository.insertProposal)(proposal);
   return { proposal, token, path: `/proposta/${proposal.id}/${token}` };

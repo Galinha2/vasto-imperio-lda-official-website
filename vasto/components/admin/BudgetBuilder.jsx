@@ -312,7 +312,7 @@ export default function BudgetBuilder({ editSaleId = "", duplicateSaleId = "" })
 
         {duplicateRecord && <p className="rounded-2xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-800">Cópia do orçamento de <strong>{duplicateRecord.customerName}</strong>. Altere os artigos e guarde para criar um novo orçamento. O original mantém-se. Os desenhos são copiados, mas não são redesenhados quando altera os artigos.</p>}
         {editingRecord && <p className="rounded-2xl border border-orange-100 bg-orange-50 p-4 text-sm text-orange-800">A editar o orçamento de <strong>{editingRecord.customerName}</strong>. Guardar atualiza este registo e o PDF. Os desenhos anexados mantêm-se; não são redesenhados ao alterar os artigos.</p>}
-        <section aria-label="Linhas do orçamento" className="admin-surface rounded-[28px] border border-[#e5e5e7] bg-white p-3 shadow-[0_8px_30px_rgba(0,0,0,0.035)] sm:p-5 lg:p-6">
+        <section aria-label="Linhas do orçamento" className="admin-surface relative z-20 overflow-visible rounded-[28px] border border-[#e5e5e7] bg-white p-3 shadow-[0_8px_30px_rgba(0,0,0,0.035)] sm:p-5 lg:p-6">
           <div className="mb-4 hidden grid-cols-[minmax(0,1fr)_70px_90px_100px_90px_44px] gap-3 px-3 text-xs font-semibold uppercase tracking-[0.1em] text-[#86868b] sm:grid">
             <span>Produto</span><span className="text-center">Qtd.</span><span className="text-center">Preço unit.</span><span className="text-center">Total líquido</span><span className="text-center">Desc. %</span><span />
           </div>
@@ -356,7 +356,7 @@ export default function BudgetBuilder({ editSaleId = "", duplicateSaleId = "" })
                 </div>
 
                 {!linha.isCustom && openProdutoIndex === index && (
-                  <div className="absolute left-0 z-30 mt-2 max-h-80 w-[min(88vw,34rem)] overflow-y-auto rounded-[22px] border border-[#e5e5e7] bg-white p-2 shadow-[0_16px_42px_rgba(0,0,0,0.14)]">
+                  <div role="listbox" className="absolute left-0 z-[60] mt-2 max-h-80 w-[min(88vw,34rem)] overflow-y-auto rounded-[22px] border border-[#e5e5e7] bg-white p-2 shadow-[0_16px_42px_rgba(0,0,0,0.14)]">
                     {[
                       ...new Set(
                         catalogProducts
@@ -488,7 +488,7 @@ export default function BudgetBuilder({ editSaleId = "", duplicateSaleId = "" })
         <p className="mt-4 text-xs leading-relaxed text-[#6e6e73]">Ao alterar o desconto base, este é aplicado a todos os artigos. Depois, pode definir um desconto diferente por linha: deixe o campo vazio para usar o desconto base ou indique 0% para retirar o desconto. Os portes não têm desconto.</p>
         </section>
 
-        <section aria-label="Dados do cliente e totais" className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.8fr)]">
+        <section aria-label="Dados do cliente e totais" className="relative z-0 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.8fr)]">
           <div className="admin-surface rounded-[28px] border border-[#e5e5e7] bg-white p-5 shadow-[0_8px_30px_rgba(0,0,0,0.035)] sm:p-6">
             <h2 className="text-lg font-semibold tracking-[-0.03em] text-[#1d1d1f]">Dados do cliente</h2>
             <p className="mt-1 text-sm text-[#6e6e73]">Opcional · o NIF preenche os dados da empresa.</p>

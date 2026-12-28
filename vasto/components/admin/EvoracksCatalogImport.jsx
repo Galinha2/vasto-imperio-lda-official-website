@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useEvoracksCatalog } from "./useEvoracksCatalog";
 import { calculateEvoracksFreight } from "@/lib/evoracks-freight.mjs";
 
@@ -15,6 +15,9 @@ export default function EvoracksCatalogImport() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [weightForEstimate, setWeightForEstimate] = useState("");
+  const [history, setHistory] = useState([]);
+  const [pendingRevert, setPendingRevert] = useState(null);
+  useEffect(() => setHistory(catalog.history || []), [catalog.history]);
   const changedMatches = (preview?.matches || []).filter((item) => item.changedPrice || item.changedWeight);
   const unchangedMatches = (preview?.matches || []).filter((item) => !item.changedPrice && !item.changedWeight);
   const ratesToShow = preview?.shipping || catalog.shipping;
@@ -37,9 +40,30 @@ export default function EvoracksCatalogImport() {
         setSelected(body.preview.additions.map((item) => item.key));
         setNotice("Pré-visualização pronta. Confirme as referências antes de aplicar.");
       } else {
+        const latest = await catalog.refresh();
+        setHistory(latest.history || []);
         setNotice(`Catálogo atualizado: ${body.totals.matched} artigos revistos, ${selected.length} referências novas e tabela de portes guardada.`);
         setPreview(null); setFile(null); if (inputRef.current) inputRef.current.value = "";
       }
+    } catch (reason) { setError(reason.message); }
+    finally { setBusy(false); }
+  }
+
+  async function revert(entry) {
+    if (busy) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const form = new FormData();
+      form.append("resource", "evoracks-import"); form.append("action", "revert"); form.append("historyId", entry.id);
+      const response = await fetch("/api/admin/sales", { method: "POST", body: form, cache: "no-store" });
+      const responseText = await response.text();
+      let body;
+      try { body = responseText ? JSON.parse(responseText) : {}; }
+      catch { throw new Error(`O servidor respondeu sem dados válidos (HTTP ${response.status}). Tente novamente.`); }
+      if (!response.ok) throw new Error(body.error || "Não foi possível repor esta versão.");
+      const latest = await catalog.refresh();
+      setHistory(latest.history || []); setPendingRevert(null);
+      setNotice(`Catálogo reposto para a versão ${body.restored?.validFrom || entry.validFrom || "selecionada"}.`);
     } catch (reason) { setError(reason.message); }
     finally { setBusy(false); }
   }
@@ -53,6 +77,22 @@ export default function EvoracksCatalogImport() {
       {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {notice && <p role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
     </div>
+    <section className="rounded-[26px] border border-[#e5e5e7] bg-white p-5 shadow-sm sm:p-7">
+      <div><p className="text-xs font-semibold uppercase tracking-[.14em] text-[#86868b]">Registo de versões</p><h2 className="mt-1 text-xl font-semibold text-[#1d1d1f]">Histórico de importações</h2><p className="mt-1 text-sm text-[#6e6e73]">Cada importação confirmada guarda preços, pesos e portes. Pode repor uma versão; o estado atual também fica guardado no histórico.</p></div>
+      {history.length ? <div className="mt-5 divide-y divide-[#eeeef0] rounded-2xl border border-[#e5e5e7]">
+        {[...history].reverse().map((entry) => {
+          const isActive = entry.importedAt === catalog.importedAt && entry.sourceFile === catalog.sourceFile;
+          return <div key={entry.id} className="p-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0"><p className="truncate text-sm font-semibold text-[#25272a]">{entry.sourceFile || "Importação EVORACKS"}{isActive && <span className="ml-2 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">Versão ativa</span>}</p><p className="mt-1 text-xs text-[#737980]">{entry.validFrom || "Validade não identificada"} · {entry.importedAt ? new Date(entry.importedAt).toLocaleString("pt-PT", { dateStyle: "medium", timeStyle: "short" }) : "Data indisponível"}</p>{entry.totals && <p className="mt-1 text-xs text-[#737980]">{entry.totals.matched} artigos revistos · {entry.totals.priceChanges} preços e {entry.totals.weightChanges} pesos alterados · {entry.additions?.length || 0} referências novas aplicadas</p>}</div>
+              <button type="button" disabled={busy || isActive} onClick={() => setPendingRevert(entry)} className="w-fit shrink-0 cursor-pointer rounded-full border border-[#d8e2eb] px-4 py-2 text-xs font-semibold text-[#17658f] transition hover:border-[#0879c0] hover:bg-[#f1f8fc] disabled:cursor-not-allowed disabled:opacity-50">{isActive ? "Versão atual" : "Repor esta versão"}</button>
+            </div>
+            {!!entry.changes?.length && <details className="mt-3 rounded-xl bg-[#f7f8fa] px-3 py-2"><summary className="cursor-pointer text-xs font-semibold text-[#4c5964]">Ver {entry.changes.length} diferenças aplicadas</summary><ul className="mt-2 grid gap-2 text-xs text-[#59636d] sm:grid-cols-2">{entry.changes.map((change, index) => <li key={`${entry.id}-${change.code}-${index}`} className="rounded-lg border border-[#e8ebee] bg-white p-2"><strong className="block">{change.product} · {change.code}</strong>{change.changedPrice && <span className="mt-1 block">Preço: {change.priceOnRequest ? "sob consulta" : euro(change.currentPrice)} → {change.priceOnRequest ? "sob consulta" : euro(change.nextPrice)}</span>}{change.changedWeight && <span className="mt-1 block">Peso: {change.currentWeightKg == null ? "sem peso" : `${change.currentWeightKg} kg`} → {change.nextWeightKg} kg</span>}</li>)}</ul>{!!entry.additions?.length && <p className="mt-2 text-xs text-[#59636d]">Novas referências: {entry.additions.map((item) => `${item.product} (${item.code})`).join(" · ")}</p>}</details>}
+          </div>;
+        })}
+      </div> : <p className="mt-4 rounded-xl bg-[#f7f7f9] p-4 text-sm text-[#737980]">Ainda não há importações guardadas. O histórico começa na próxima atualização confirmada.</p>}
+      {pendingRevert && <div role="dialog" aria-modal="true" aria-labelledby="evoracks-revert-title" className="fixed inset-0 z-[120] flex items-center justify-center bg-[#111827]/45 p-4 backdrop-blur-sm"><div className="w-full max-w-md rounded-[24px] border border-[#e5e5e7] bg-white p-6 shadow-2xl"><h3 id="evoracks-revert-title" className="text-lg font-semibold text-[#1d1d1f]">Repor esta tabela?</h3><p className="mt-2 text-sm leading-6 text-[#6e6e73]">Os preços, pesos e portes passarão para a versão <strong>{pendingRevert.validFrom || pendingRevert.sourceFile}</strong>. O catálogo atual será guardado no histórico para poder voltar atrás.</p><div className="mt-5 flex flex-wrap justify-end gap-2"><button type="button" disabled={busy} onClick={() => setPendingRevert(null)} className="cursor-pointer rounded-full border border-[#dedee3] px-4 py-2.5 text-sm font-medium text-[#555b62] hover:bg-[#f7f7f9]">Cancelar</button><button type="button" disabled={busy} onClick={() => revert(pendingRevert)} className="cursor-pointer rounded-full bg-[#0879c0] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0569a9] disabled:opacity-60">{busy ? "A repor…" : "Confirmar reposição"}</button></div></div></div>}
+    </section>
     <section className="rounded-[26px] border border-[#e5e5e7] bg-white p-5 shadow-sm sm:p-7">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-xs font-semibold uppercase tracking-[.14em] text-[#86868b]">EVORACKS · Portugal continental</p><h2 className="mt-1 text-xl font-semibold text-[#1d1d1f]">Portes por peso</h2><p className="mt-1 text-sm text-[#6e6e73]">{catalog.importedAt ? `Tabela importada · ${catalog.validFrom}` : "Escalões da tabela fornecida · válida desde 13/04/2026"}</p></div><label className="flex cursor-text flex-col gap-1 text-xs font-medium text-[#6e6e73]">Simular peso total (kg)<input type="number" min="0" step="0.1" value={weightForEstimate} onChange={(event)=>setWeightForEstimate(event.target.value)} placeholder="Ex.: 75" className="h-11 w-44 rounded-full border border-[#e5e5e7] bg-[#f7f7f9] px-4 text-sm text-[#1d1d1f] outline-none transition hover:border-[#b7c8d3] focus:border-(--blue)" /></label></div>
       {weightForEstimate && Number(weightForEstimate) > 0 && <p className="mt-4 rounded-xl bg-[#eef8ff] p-3 text-sm text-[#075985]">Portes estimados para {Math.ceil(Number(weightForEstimate)).toLocaleString("pt-PT")} kg: <strong>{estimatedFreight == null ? "sem escalão na tabela" : euro(estimatedFreight)}</strong></p>}

@@ -3,6 +3,7 @@ import { sameQuoteCustomer } from "@/lib/admin/quote-groups.mjs";
 import { customerPhone } from "@/lib/admin/customer-phone.mjs";
 import { customerEmail } from "@/lib/admin/customer-email.mjs";
 import { NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import { assertSession, assertOrigin } from "@/lib/admin/auth.mjs";
 import { listSales, createSale, addSaleImage, deleteSale, getSale, getSaleImage, storageMode } from "@/lib/admin/store.mjs";
 import { parseSalePdf } from "@/lib/admin/pdf.mjs";
@@ -27,7 +28,7 @@ export async function GET(request) {
     if (params.get("resource") === "evoracks-catalog") {
       const saved = await getEvoracksCatalog();
       const active = saved || evoracksInitial;
-      return NextResponse.json({ products: active.products || orcamento.produtos.filter((product) => product.ref === 3), shipping: active.shipping || evoracksDefaultShippingRates, validFrom: active.validFrom || "Válida a partir de 13/04/2026", importedAt: active.importedAt || "" }, { headers: { "Cache-Control": "no-store" } });
+      return NextResponse.json({ products: active.products || orcamento.produtos.filter((product) => product.ref === 3), shipping: active.shipping || evoracksDefaultShippingRates, validFrom: active.validFrom || "Válida a partir de 13/04/2026", importedAt: active.importedAt || "", history: active.history || [] }, { headers: { "Cache-Control": "no-store" } });
     }
     const view = params.get('view');
     const projection = ['statistics', 'commissions'].includes(view) ? view : undefined;
@@ -41,6 +42,28 @@ export async function POST(request) {
     assertOrigin(request);
     const data = await request.formData();
     if (data.get("resource") === "evoracks-import") {
+      const action = String(data.get("action") || "preview");
+      const previousCatalog = await getEvoracksCatalog();
+      if (action === "revert") {
+        const history = Array.isArray(previousCatalog?.history) ? previousCatalog.history : [];
+        const target = history.find((entry) => entry.id === String(data.get("historyId") || ""));
+        if (!target?.snapshot?.products || !Array.isArray(target.snapshot.shipping)) {
+          return NextResponse.json({ error: "Esta versão já não está disponível para reposição." }, { status: 404 });
+        }
+        const now = new Date().toISOString();
+        const currentSnapshot = previousCatalog ? {
+          products: previousCatalog.products || [], shipping: previousCatalog.shipping || [], shippingFreeFrom: previousCatalog.shippingFreeFrom || 500,
+          sourceFile: previousCatalog.sourceFile || "Catálogo atual", validFrom: previousCatalog.validFrom || "", importedAt: previousCatalog.importedAt || now,
+        } : null;
+        const historyNext = [...history];
+        if (currentSnapshot) historyNext.push({
+          id: randomUUID(), sourceFile: `Estado anterior à reposição · ${currentSnapshot.sourceFile}`,
+          validFrom: currentSnapshot.validFrom, importedAt: now, totals: null, snapshot: currentSnapshot,
+        });
+        const restored = { ...target.snapshot, history: historyNext.slice(-12) };
+        await saveEvoracksCatalog(restored);
+        return NextResponse.json({ ok: true, restored: { sourceFile: target.sourceFile, validFrom: target.validFrom } });
+      }
       const file = data.get("pdf");
       if (!file || typeof file.arrayBuffer !== "function" || file.type !== "application/pdf" || file.size < 100 || file.size > 4 * 1024 * 1024) {
         return NextResponse.json({ error: "Escolha um PDF válido com até 4 MB." }, { status: 400 });
@@ -53,11 +76,34 @@ export async function POST(request) {
       } catch (error) {
         return NextResponse.json({ error: error?.status ? error.message : (error?.message || "Não foi possível analisar esta tabela EVORACKS.") }, { status: error?.status || 422 });
       }
-      if (data.get("action") === "apply") {
+      if (action === "apply") {
         let selected = [];
         try { selected = JSON.parse(String(data.get("selectedAdditions") || "[]")); } catch { /* use none */ }
         if (!Array.isArray(selected)) selected = [];
         const catalog = applyEvoracksPreview(preview, selected.filter((item) => typeof item === "string"));
+        const snapshot = {
+          products: catalog.products, shipping: catalog.shipping, shippingFreeFrom: catalog.shippingFreeFrom,
+          sourceFile: catalog.sourceFile, validFrom: catalog.validFrom, importedAt: catalog.importedAt,
+        };
+        const selectedKeys = selected.filter((item) => typeof item === "string");
+        const changes = preview.matches.filter((item) => item.changedPrice || item.changedWeight).map((item) => ({
+          product: item.product, code: item.code, changedPrice: item.changedPrice, currentPrice: item.currentPrice,
+          nextPrice: item.nextPrice, priceOnRequest: item.priceOnRequest, changedWeight: item.changedWeight,
+          currentWeightKg: item.currentWeightKg, nextWeightKg: item.nextWeightKg,
+        }));
+        const additions = preview.additions.filter((item) => selectedKeys.includes(item.key)).map((item) => ({ product: item.product, code: item.code, price: item.nextPrice, weightKg: item.nextWeightKg }));
+        const prior = previousCatalog || evoracksInitial;
+        const priorHistory = Array.isArray(prior.history) ? prior.history : [];
+        const priorAlreadyArchived = priorHistory.some((entry) => entry.importedAt === prior.importedAt && entry.sourceFile === prior.sourceFile);
+        const historyBeforeImport = priorAlreadyArchived || !prior.importedAt ? priorHistory : [...priorHistory, {
+          id: randomUUID(), sourceFile: prior.sourceFile || "Catálogo anterior", validFrom: prior.validFrom || "", importedAt: prior.importedAt,
+          totals: null, changes: [], additions: [],
+          snapshot: { products: prior.products || [], shipping: prior.shipping || [], shippingFreeFrom: prior.shippingFreeFrom || 500, sourceFile: prior.sourceFile || "Catálogo anterior", validFrom: prior.validFrom || "", importedAt: prior.importedAt },
+        }];
+        catalog.history = [
+          ...historyBeforeImport,
+          { id: randomUUID(), sourceFile: catalog.sourceFile, validFrom: catalog.validFrom, importedAt: catalog.importedAt, totals: preview.totals, changes, additions, snapshot },
+        ].slice(-12);
         await saveEvoracksCatalog(catalog);
         return NextResponse.json({ ok: true, totals: preview.totals, catalog: { validFrom: catalog.validFrom, importedAt: catalog.importedAt, shipping: catalog.shipping.length } });
       }

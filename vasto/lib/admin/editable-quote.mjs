@@ -1,6 +1,6 @@
 
 import { lineNet } from "../quote-discounts.mjs";
-import * as pdfjs from "pdfjs-dist/legacy/build/pdf.js";
+import pdfjs from "./pdfjs-node.mjs";
 
 const number = (value) =>
   Number(

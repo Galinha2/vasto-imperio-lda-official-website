@@ -9,6 +9,7 @@ import { quoteFollowUpDraft } from "@/lib/admin/quote-follow-up.mjs";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { IoSparklesOutline, IoMailOutline } from "react-icons/io5";
+import AdminEmailSendingOverlay from "./AdminEmailSendingOverlay";
 
 export default function QuoteEmailButton({ prepare, sale, groupSales, compact = false, menuItem = false, inlineAction = false, initialEmail = "", followUp = false }) {
   const [includeProposal, setIncludeProposal] = useState(true);
@@ -27,6 +28,7 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
   const [improving, setImproving] = useState(false);
   const [originalMessage, setOriginalMessage] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
   const [attachments, setAttachments] = useState([]);
   const [extraAttachments, setExtraAttachments] = useState([]);
   const [email, setEmail] = useState("");
@@ -78,7 +80,7 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
     finally { setImproving(false); }
   }
   async function send(event) {
-    event.preventDefault(); setBusy(true); setError("");
+    event.preventDefault(); setBusy(true); setSending(true); setError("");
     try {
       const payload = new FormData();
       if (includeProposal) { payload.append("includeProposal", "true"); payload.append("deliveryIncluded", String(deliveryIncluded)); payload.append("assemblyIncluded", String(assemblyIncluded)); }
@@ -95,11 +97,12 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
       if (result.trackingWarning) setError(result.trackingWarning);
       if (result.sentCopySaved === false) setError(`O email foi enviado ao cliente. ${result.sentCopyError || "Não foi possível guardar a cópia em Enviados."} Não volte a enviar o email.`);
     } catch (failure) { setError(failure.message); }
-    finally { setBusy(false); }
+    finally { setBusy(false); setSending(false); }
   }
   return <>
     <button type="button" onClick={start} title={followUp ? "Preparar lembrete de seguimento para o cliente" : emailWasSent ? "Orçamento já enviado por email. Clique para enviar novamente." : "Enviar orçamento por email"} aria-label={followUp ? "Relembrar cliente sobre o orçamento" : "Enviar orçamento por email"} className={`${emailWasSent && !followUp ? "quote-email-sent " : ""}${inlineAction ? "inline-flex h-9 min-w-[56px] flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full border border-orange-200 bg-orange-50 px-2.5 text-xs font-semibold text-orange-700 transition hover:bg-orange-100" : menuItem ? "flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs text-[#424245] hover:bg-[#f5f5f7]" : compact ? "grid h-8 w-8 cursor-pointer place-items-center rounded-full text-[#86868b] hover:bg-orange-50 hover:text-orange-600" : "inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-5 text-sm font-semibold text-orange-700 hover:bg-orange-100"}`}>{!inlineAction && <IoMailOutline />}{inlineAction ? (followUp ? "Relembrar" : "Email") : !compact && (followUp ? "Relembrar cliente" : "Enviar por email")}</button>
-    {open && createPortal(<div className={styles.overlay}><form onSubmit={send} data-admin-dialog="true" role="dialog" aria-modal="true" aria-label="Enviar orçamento por email" className={styles.dialog}>
+    {open && createPortal(<div className={styles.overlay}><form onSubmit={send} data-admin-dialog="true" role="dialog" aria-modal="true" aria-busy={sending} aria-label="Enviar orçamento por email" className={styles.dialog}>
+      {sending && <AdminEmailSendingOverlay title={followUp ? "A enviar o seguimento" : "A enviar o email ao cliente"} text="Estamos a enviar a mensagem, o orçamento e os desenhos disponíveis." />}
       <header className={styles.header}><span className={styles.headerIcon}><IoMailOutline aria-hidden="true" /></span><div><p>COMUNICAÇÃO COM O CLIENTE</p><h2>{followUp ? "Relembrar cliente" : "Enviar orçamento por email"}</h2><span>{followUp ? "Mensagem de seguimento preparada. Reveja antes de enviar." : "Reveja a mensagem e os anexos antes de enviar."}</span></div></header>
       {sent ? <p role="status" className="text-sm text-emerald-700">Email enviado com o orçamento e os desenhos disponíveis.</p> : <div className={styles.columns}>
       <div className={styles.editor}>

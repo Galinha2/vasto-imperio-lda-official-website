@@ -5,6 +5,7 @@ import { notifyProposalAction } from '@/lib/admin/proposal-notifications.mjs';
 import { reviewProposal } from '@/lib/admin/proposal-review.mjs';
 import { readProposalProof } from '@/lib/admin/proposal-proof.mjs';
 import { proposalHeaders } from '@/lib/admin/proposals.mjs';
+import { openProposalToken } from '@/lib/admin/proposal-link-token.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -30,6 +31,13 @@ export async function GET(request, { params }) {
     const { id } = await params;
     const resource = new URL(request.url).searchParams.get('resource');
     const proposal = await readProposal(id);
+    if (resource === 'customer-page') {
+      if (!proposal?.accepted || proposal.revoked || !proposal.accepted.linkCiphertext) {
+        return NextResponse.json({ error: 'A página privada desta adjudicação não está disponível.' }, { status: 404, headers: noStore });
+      }
+      const token = openProposalToken(proposal.id, proposal.accepted.linkCiphertext);
+      return NextResponse.redirect(new URL(`/proposta/${proposal.id}/${token}`, request.url), { status: 303, headers: noStore });
+    }
     if (resource === 'proof') {
       const { proof, buffer } = await readProposalProof(proposal?.accepted?.proof);
       const name = encodeURIComponent(proof.name).replace(/[!'()*]/g, (char) => `%${char.charCodeAt(0).toString(16)}`);
@@ -48,7 +56,7 @@ export async function GET(request, { params }) {
     return NextResponse.json({ error: 'Ação da proposta inválida.' }, { status: 404, headers: noStore });
   } catch (error) {
     const resource = new URL(request.url).searchParams.get('resource');
-    const fallback = resource === 'proof' ? 'Não foi possível consultar o comprovativo.' : 'Não foi possível consultar os emails.';
+    const fallback = resource === 'proof' ? 'Não foi possível consultar o comprovativo.' : resource === 'customer-page' ? 'Não foi possível abrir a página privada da adjudicação.' : 'Não foi possível consultar os emails.';
     return NextResponse.json({ error: error.status ? error.message : fallback }, { status: error.status || 503, headers: proposalHeaders });
   }
 }

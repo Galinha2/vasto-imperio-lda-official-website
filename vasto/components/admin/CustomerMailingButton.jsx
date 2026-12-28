@@ -5,6 +5,7 @@ import { mailingRecipients } from '@/lib/admin/customer-mailing.mjs';
 import { attachmentAccept, attachmentType } from '@/lib/email/attachments.mjs';
 import { emailSignature } from '@/lib/email/signature.mjs';
 import styles from './QuoteEmailButton.module.css';
+import AdminEmailSendingOverlay from './AdminEmailSendingOverlay';
 
 export default function CustomerMailingButton({ customers, loading }) {
   const recipients = useMemo(() => mailingRecipients(customers), [customers]);
@@ -36,7 +37,8 @@ export default function CustomerMailingButton({ customers, loading }) {
   }
   return <>
     <button type="button" disabled={loading || !recipients.length} onClick={start} className="h-11 cursor-pointer rounded-full border border-[#0879c0] px-5 text-sm font-semibold text-[#0879c0] disabled:opacity-40">Email a todos os clientes</button>
-    {open && createPortal(<div className={styles.overlay}><form onSubmit={send} role="dialog" aria-modal="true" aria-label="Email a todos os clientes" data-admin-dialog="true" className={styles.dialog}>
+    {open && createPortal(<div className={styles.overlay}><form onSubmit={send} role="dialog" aria-modal="true" aria-busy={busy} aria-label="Email a todos os clientes" data-admin-dialog="true" className={styles.dialog}>
+      {busy && <AdminEmailSendingOverlay title="A enviar o email aos clientes" text={`Estamos a enviar a mensagem e os anexos para ${selected.length} clientes.`} />}
       <header className={styles.header}><div><p>COMUNICAÇÃO COM CLIENTES</p><h2>Email a todos os clientes</h2><span>Destinatários em cópia oculta. Emails repetidos e inválidos são excluídos.</span></div></header>
       {result ? <div className="overflow-y-auto p-7" role="status"><p>O servidor aceitou o envio para {result.sent} cliente(s).</p>{!!result.rejected.length && <p className="mt-3 text-red-700">Não enviados: {result.rejected.join(', ')}. Não repita o envio para todos.</p>}{!result.sentCopySaved && <p className="mt-3 text-amber-700">O envio foi efetuado, mas não foi possível guardar a cópia nos Enviados. Não volte a enviar por esse motivo.</p>}</div> : <div className={styles.columns}>
         <fieldset disabled={busy} className={styles.editor}>

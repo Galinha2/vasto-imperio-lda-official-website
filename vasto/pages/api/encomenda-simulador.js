@@ -41,6 +41,9 @@ export default async function handler(req, res) {
     }
 
     const items = Array.isArray(artigos) ? artigos : [];
+    const containsPicking = items.some((item) => /picking|^\s*3(?:\.|\s|$)/i.test(`${item?.produto || ""} ${item?.refCompleta || ""}`))
+      || /estantes?\s*(?:de\s*)?picking/i.test(String(detalhes || ""))
+      || (Array.isArray(configuracoes) && configuracoes.some((item) => /picking/i.test(`${item?.label || ""} ${item?.details || ""}`)));
     const listRows = items.map((item) => `
       <tr>
         <td style="padding:8px;border-bottom:1px solid #e5e5e7">${escapeHtml(item.refCompleta || "")}</td>
@@ -70,6 +73,7 @@ export default async function handler(req, res) {
           <tbody>${listRows}</tbody>
         </table>
         <p style="margin-top:20px;font-size:18px"><strong>Valor final: ${Number(total).toFixed(2).replace(".", ",")} € + IVA à taxa legal em vigor. Transporte não incluído.</strong></p>
+        ${containsPicking ? `<div style="margin-top:20px;padding:16px 18px;border:1px solid #dfe3e8;border-radius:12px;background:#f7f8fa"><h3 style="margin:0 0 10px;color:#1d1d1f">Opções de entrega</h3><p style="margin:6px 0"><strong>Entrega prioritária:</strong> através de transportadora, com um custo adicional de 73,90 €, para que receba o material com a maior brevidade possível.</p><p style="margin:6px 0"><strong>Entrega gratuita:</strong> oferecemos o transporte, mediante um prazo de entrega que poderá estender-se até 15 dias.</p></div>` : ""}
       </div>`;
 
     const english = idioma === "en";
@@ -95,6 +99,7 @@ export default async function handler(req, res) {
           <tbody>${confirmationItemRows}</tbody>
         </table>
         <p style="margin-top:20px;font-size:18px"><strong>${english ? "Final value" : "Valor final"}: ${Number(total).toFixed(2).replace(".", ",")} € ${english ? "+ VAT at the applicable rate. Delivery is not included." : "+ IVA à taxa legal em vigor. Transporte não incluído."}</strong></p>
+        ${containsPicking ? english ? `<div style="margin-top:20px;padding:16px 18px;border:1px solid #dfe3e8;border-radius:12px;background:#f7f8fa"><h3 style="margin:0 0 10px;color:#1d1d1f">Delivery options</h3><p style="margin:6px 0"><strong>Priority delivery:</strong> by carrier, with an additional cost of €73.90, so you can receive the goods as soon as possible.</p><p style="margin:6px 0"><strong>Free delivery:</strong> delivery is included, with a lead time that may extend up to 15 days.</p></div>` : `<div style="margin-top:20px;padding:16px 18px;border:1px solid #dfe3e8;border-radius:12px;background:#f7f8fa"><h3 style="margin:0 0 10px;color:#1d1d1f">Opções de entrega</h3><p style="margin:6px 0"><strong>Entrega prioritária:</strong> através de transportadora, com um custo adicional de 73,90 €, para que receba o material com a maior brevidade possível.</p><p style="margin:6px 0"><strong>Entrega gratuita:</strong> oferecemos o transporte, mediante um prazo de entrega que poderá estender-se até 15 dias.</p></div>` : ""}
         <p style="color:#6e6e73">${english ? "Our team will contact you to follow up on your request." : "A equipa da Vasto Império entrará em contacto para dar seguimento ao pedido."}</p>
       </div>`;
 

@@ -2,6 +2,7 @@
 import { pendingProposalReview } from "@/lib/proposal-review-status.mjs";
 import { pendingProposalContact } from "@/lib/proposal-contact.mjs";
 import ProposalStatus from "./ProposalStatus";
+import ProposalLinkControls from "./ProposalLinkControls";
 import { commissionBalance } from "@/lib/admin/commission-balance.mjs";
 import { salePeriodDate as periodDate } from "@/lib/admin/sale-period.mjs";
 
@@ -1226,6 +1227,7 @@ export default function SalesDashboard() {
                           <tr key={`${sale.id}-images`} className={`${styles.expanded} border-t border-[#f0f0f2] bg-[#fbfbfd]`}>
                             <td colSpan={7} className="px-5 py-5 sm:px-6">
                               <p className="mb-4 text-[11px] leading-relaxed text-[#737b85]">{sale.nif ? `NIF ${sale.nif}` : "Sem NIF indicado"} · {sale.source === "simulador" ? "Criado no configurador" : "Documento PDF"} · {sale.entryOrigin === "cliente" || (!sale.entryOrigin && sale.orderDetails) ? "Pedido recebido pelo site" : "Introduzido no admin"}{sale.uploadedAt ? ` · Recebido em ${dateLabel(sale.uploadedAt.slice(0, 10))}` : ""}</p>
+                              <ProposalLinkControls sale={sale} />
                               <div
                                 onDragEnter={(event) => {
                                   event.preventDefault();

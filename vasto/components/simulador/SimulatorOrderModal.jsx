@@ -35,6 +35,7 @@ function createEquipmentImage(image, pixelRatio, quality) {
 export default function SimulatorOrderModal({ open, onClose, total, details, items = [], discountPercent = 0, preview3d, drawingRef, imageSrc, english = false, cartOrder = false, cartConfigurations = [], onSent }) {
   const [form, setForm] = useState(initialForm);
   const [submitting, setSubmitting] = useState(false);
+  const [sendStage, setSendStage] = useState("preparing");
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
   const currency = new Intl.NumberFormat(english ? "en-IE" : "pt-PT", { style: "currency", currency: "EUR" });
@@ -63,6 +64,7 @@ export default function SimulatorOrderModal({ open, onClose, total, details, ite
   async function submit(event) {
     event.preventDefault();
     setSubmitting(true);
+    setSendStage("preparing");
     setError("");
     try {
       const drawing = drawingRef?.current?.querySelector('svg[role="img"], svg[data-order-drawing]');
@@ -91,6 +93,7 @@ export default function SimulatorOrderModal({ open, onClose, total, details, ite
         const image3d = await capture3dDrawing(cartOrder ? cartConfigurations : [{ preview3d }], { english });
         image3dBlob = await (await fetch(image3d)).blob();
       }
+      setSendStage("documents");
       const budgetPdf = await generateBudgetPdf({
         source: "simulador",
         linhas: items,
@@ -125,6 +128,7 @@ export default function SimulatorOrderModal({ open, onClose, total, details, ite
       payload.append("imagem", imageBlob, quoteFilename({ customerName: form.nome, details, lines: items }, equipment ? "Equipamento" : "Desenho", "jpg"));
       if (image3dBlob) payload.append("imagem3d", image3dBlob, quoteFilename({ customerName: form.nome, details, lines: items }, "Desenho 3D", "jpg"));
       payload.append("orcamento", budgetPdf, quoteFilename({ customerName: form.nome, details, lines: items }));
+      setSendStage("uploading");
       const response = await fetch("/api/encomenda-simulador", {
         method: "POST",
         body: payload,
@@ -152,14 +156,24 @@ export default function SimulatorOrderModal({ open, onClose, total, details, ite
   }
 
   const text = english ? {
-    title: "Request a proposal", intro: "Free, non-binding request, subject to technical validation and commercial confirmation. Submitting this form does not complete a purchase.", name: "Name", nif: "Tax number", fiscal: "Billing address", same: "Shipping address is the same as billing", shipping: "Shipping address", assembly: "Do you need assembly?", yes: "Yes", no: "No", phone: "Phone number", email: "Email", notes: "Notes", notesPlaceholder: "Anything else we should know?", final: "Estimated value", vat: "+ VAT at the applicable rate. Delivery is not included.", submit: "Submit proposal request", cancel: "Cancel", sending: "Sending…", success: "Order submitted successfully", successText: "Our team will contact you shortly.", close: "Close", error: "Please fill in all required fields.",
+    title: "Request a proposal", intro: "Free, non-binding request, subject to technical validation and commercial confirmation. Submitting this form does not complete a purchase.", name: "Name", nif: "Tax number", fiscal: "Billing address", same: "Shipping address is the same as billing", shipping: "Shipping address", assembly: "Do you need assembly?", yes: "Yes", no: "No", phone: "Phone number", email: "Email", notes: "Notes", notesPlaceholder: "Anything else we should know?", final: "Estimated value", vat: "+ VAT at the applicable rate. Delivery is not included.", submit: "Submit proposal request", cancel: "Cancel", sending: "Sending…", sendingTitle: sendStage === "uploading" ? "Sending your request" : sendStage === "documents" ? "Preparing your quotation" : "Preparing your request", sendingText: sendStage === "uploading" ? "Your details and documents are being sent securely to our team." : sendStage === "documents" ? "We are putting together the quotation and technical drawings." : "We are preparing the drawings and files for your request.", sendingHint: "Please keep this window open. It should only take a moment.", success: "Order submitted successfully", successText: "Our team will contact you shortly.", close: "Close", error: "Please fill in all required fields.",
   } : {
-    title: "Pedir proposta", intro: "Pedido gratuito e sem compromisso, sujeito a validação técnica e confirmação comercial. O envio não conclui uma compra.", name: "Nome", nif: "NIF", fiscal: "Morada fiscal", same: "A morada de envio é igual à morada fiscal", shipping: "Morada de envio", assembly: "Quer montagem?", yes: "Sim", no: "Não", phone: "Contacto telefónico", email: "Email", notes: "Observações", notesPlaceholder: "Escreva aqui alguma informação adicional", final: "Valor estimado", vat: "+ IVA à taxa legal em vigor. Transporte não incluído.", submit: "Enviar pedido de proposta", cancel: "Cancelar", sending: "A enviar…", success: "Pedido enviado com sucesso", successText: "A nossa equipa entrará em contacto consigo em breve.", close: "Fechar", error: "Preencha todos os campos obrigatórios.",
+    title: "Pedir proposta", intro: "Pedido gratuito e sem compromisso, sujeito a validação técnica e confirmação comercial. O envio não conclui uma compra.", name: "Nome", nif: "NIF", fiscal: "Morada fiscal", same: "A morada de envio é igual à morada fiscal", shipping: "Morada de envio", assembly: "Quer montagem?", yes: "Sim", no: "Não", phone: "Contacto telefónico", email: "Email", notes: "Observações", notesPlaceholder: "Escreva aqui alguma informação adicional", final: "Valor estimado", vat: "+ IVA à taxa legal em vigor. Transporte não incluído.", submit: "Enviar pedido de proposta", cancel: "Cancelar", sending: "A enviar…", sendingTitle: sendStage === "uploading" ? "A enviar o seu pedido" : sendStage === "documents" ? "A preparar o orçamento" : "A preparar o seu pedido", sendingText: sendStage === "uploading" ? "Os seus dados e documentos estão a ser enviados à nossa equipa." : sendStage === "documents" ? "Estamos a reunir o orçamento e os desenhos técnicos." : "Estamos a preparar os desenhos e os ficheiros do seu pedido.", sendingHint: "Mantenha esta janela aberta. Deve demorar apenas alguns instantes.", success: "Pedido enviado com sucesso", successText: "A nossa equipa entrará em contacto consigo em breve.", close: "Fechar", error: "Preencha todos os campos obrigatórios.",
   };
 
   return (
     <div className={styles.overlay}>
-      <section role="dialog" aria-modal="true" aria-labelledby="simulator-order-title" className={styles.panel}>
+      <section role="dialog" aria-modal="true" aria-labelledby="simulator-order-title" aria-busy={submitting} className={styles.panel}>
+        {submitting && <div className={styles.sendingOverlay} role="status" aria-live="polite" aria-atomic="true">
+          <div className={styles.sendingContent}>
+            <span className={styles.sendingSpinner} aria-hidden="true"><span /></span>
+            <p className={styles.sendingBrand}>Vasto Império</p>
+            <h2 className={styles.sendingTitle}>{text.sendingTitle}</h2>
+            <p className={styles.sendingText}>{text.sendingText}</p>
+            <div className={styles.sendingProgress} aria-hidden="true"><span /></div>
+            <p className={styles.sendingHint}>{text.sendingHint}</p>
+          </div>
+        </div>}
         {sent ? (
           <div className={styles.success}>
             <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-emerald-50 text-2xl text-emerald-600" aria-hidden="true">✓</span>
@@ -175,7 +189,7 @@ export default function SimulatorOrderModal({ open, onClose, total, details, ite
                 <h2 id="simulator-order-title" className="mt-2 text-2xl font-semibold tracking-[-0.045em] text-[#1d1d1f] sm:text-3xl">{text.title}</h2>
                 <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#6e6e73]">{text.intro}</p>
               </div>
-              <button type="button" aria-label={text.cancel} onClick={onClose} className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-[#f5f5f7] text-lg text-[#6e6e73] transition hover:bg-[#e9e9ed]">×</button>
+              <button type="button" aria-label={text.cancel} disabled={submitting} onClick={onClose} className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-[#f5f5f7] text-lg text-[#6e6e73] transition hover:bg-[#e9e9ed] disabled:cursor-wait disabled:opacity-40">×</button>
             </div>
             <form onSubmit={submit} className={styles.form}>
               <div className={styles.layout}>
@@ -235,7 +249,7 @@ export default function SimulatorOrderModal({ open, onClose, total, details, ite
               {error && <p role="alert" className={styles.error}>{error}</p>}
               <div className={styles.actions}>
                 <p className={styles.privacy}>{english?'Your details are used to handle this request.':'Os seus dados são utilizados para acompanhar este pedido.'} <a href="/politica-de-privacidade-e-cookies" target="_blank" rel="noopener noreferrer">{english?'Privacy policy':'Política de Privacidade'}</a></p>
-                <button type="button" disabled={submitting} onClick={onClose} className="h-12 cursor-pointer rounded-full border border-[#d2d2d7] bg-white px-6 text-sm font-semibold text-[#424245] transition hover:bg-[#f5f5f7] disabled:opacity-50">{text.cancel}</button>
+                <button type="button" disabled={submitting} onClick={onClose} className="h-12 cursor-pointer rounded-full border border-[#d2d2d7] bg-white px-6 text-sm font-semibold text-[#424245] transition hover:bg-[#f5f5f7] disabled:cursor-wait disabled:opacity-50">{text.cancel}</button>
                 <button type="submit" disabled={submitting} className="h-12 cursor-pointer rounded-full bg-(--orange) px-7 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:brightness-95 disabled:cursor-wait disabled:opacity-60">{submitting ? text.sending : text.submit}</button>
               </div>
             </form>

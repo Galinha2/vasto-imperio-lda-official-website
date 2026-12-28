@@ -64,6 +64,41 @@ export async function createProposal({ saleIds, recipient, deliveryIncluded = fa
   return { proposal, token, path: `/proposta/${proposal.id}/${token}` };
 }
 
+// Rebase outstanding private proposal links whenever their source quote is edited.
+// The customer keeps the same private URL, but it now displays the current PDF,
+// articles, totals and drawings. Accepted proposals remain an immutable record.
+export async function refreshProposalsForSale(sale, deps = {}) {
+  const proposalIds = [...new Set([sale?.quoteProposalId, ...(sale?.quoteProposalIds || [])].filter(id => /^[0-9a-f-]{36}$/i.test(id || '')))];
+  if (!proposalIds.length) return 0;
+  const { record, buffer } = await (deps.getPdf || getPdf)(sale.id);
+  let editable = null;
+  try { editable = await (deps.editableQuote || editableQuote)(record, buffer); }
+  catch (error) { if (error.status !== 422) throw error; }
+  const quote = publicQuote(record, editable);
+  const identity = proposalIdentity(record);
+  let updatedCount = 0;
+  for (const id of proposalIds) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const current = await (deps.readProposal || repository.readProposal)(id);
+      if (!current || current.revoked || current.accepted) break;
+      const index = current.quotes.findIndex(item => item.saleId === sale.id);
+      if (index < 0) break;
+      if (isDeepStrictEqual(current.quotes[index].identity, identity) && isDeepStrictEqual(current.quotes[index].quote, quote)) break;
+      const quotes = current.quotes.map((item, itemIndex) => itemIndex === index ? { ...item, identity, quote } : item);
+      const next = { ...current, quotes };
+      try {
+        await (deps.commitProposal || repository.commitProposal)(current, next, []);
+        updatedCount++;
+        break;
+      } catch (error) {
+        if (error.status === 409 && attempt < 2) continue;
+        throw error;
+      }
+    }
+  }
+  return updatedCount;
+}
+
 export async function authorizedProposal(id, token, deps = {}) {
   if (!/^[A-Za-z0-9_-]{43}$/.test(token || '')) throw fail('Esta ligação não está disponível.', 404);
   const proposal = await (deps.readProposal || repository.readProposal)(id);

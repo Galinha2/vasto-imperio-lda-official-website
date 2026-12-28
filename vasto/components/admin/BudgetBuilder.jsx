@@ -277,7 +277,9 @@ export default function BudgetBuilder({ editSaleId = "", duplicateSaleId = "" })
       if (!response.ok) throw new Error(result.error || "Não foi possível enviar o orçamento para as vendas.");
       notifySaleSaved(result.sale);
       if (editingRecord) setEditingRecord(result.sale);
-      setPopupMensagem(editingRecord ? "Alterações guardadas no mesmo orçamento. PDF atualizado; desenhos e estados mantidos." : `Orçamento de ${result.sale.customerName} enviado para as vendas.`);
+      setPopupMensagem(editingRecord
+        ? `${result.proposalUpdateWarning || "Alterações guardadas no mesmo orçamento. PDF atualizado; desenhos e estados mantidos."}${result.proposalPagesUpdated ? " A página privada de adjudicação também foi atualizada." : ""}`
+        : `Orçamento de ${result.sale.customerName} enviado para as vendas.`);
     } catch (error) {
       console.error("Não foi possível enviar o orçamento para as vendas.", error);
       setPopupMensagem(error.message || "Não foi possível enviar o orçamento para as vendas.");

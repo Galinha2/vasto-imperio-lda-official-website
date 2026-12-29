@@ -13,6 +13,7 @@ import AdminEmailSendingOverlay from "./AdminEmailSendingOverlay";
 import { playSuccessCue, prepareSuccessCue } from "@/lib/ui/send-cue.mjs";
 
 export default function QuoteEmailButton({ prepare, sale, groupSales, compact = false, menuItem = false, inlineAction = false, initialEmail = "", followUp = false }) {
+  const draftKey = `admin-quote-email:${followUp ? "follow-up" : "quote"}:${sale?.id || `new-${String(initialEmail).trim().toLowerCase() || "manual"}`}`;
   const [includeProposal, setIncludeProposal] = useState(true);
   const [deliveryIncluded, setDeliveryIncluded] = useState(false);
   const [assemblyIncluded, setAssemblyIncluded] = useState(false);
@@ -39,6 +40,12 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
   const [sent, setSent] = useState(false);
   const [previews, setPreviews] = useState([]);
   useEffect(() => {
+    if (!open || sent) return;
+    try {
+      localStorage.setItem(draftKey, JSON.stringify({ email, subject, message, includeProposal, deliveryIncluded, assemblyIncluded, includeGroup, savedAt: new Date().toISOString() }));
+    } catch { /* Draft remains in the open composer if browser storage is unavailable. */ }
+  }, [open, sent, draftKey, email, subject, message, includeProposal, deliveryIncluded, assemblyIncluded, includeGroup]);
+  useEffect(() => {
     if (!open) { setPreviews([]); return; }
     const files = [...(!sale ? attachments : []), ...extraAttachments.map((file) => ({ blob: file, name: file.name }))].map(({ blob, name }) => ({ name, type: attachmentType(name) || blob.type, url: URL.createObjectURL(blob) }));
     const saved = selectedSales.flatMap((sale, index) => [
@@ -61,11 +68,28 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
   }
 
   async function start() {
-    setIncludeProposal(true); setDeliveryIncluded(false); setAssemblyIncluded(false);
-    setOriginalMessage(null); setIncludeGroup(false); setOpen(true); setBusy(true); setError(""); setSent(false); setAttachments([]); setExtraAttachments([]);
-    setEmail(initialEmail || sale?.orderDetails?.email || "");
-    const draft = followUp && sale ? quoteFollowUpDraft(sale) : { subject: "Orçamento · Vasto Império", message: "Bom dia,\n\nSegue em anexo o nosso orçamento e os desenhos disponíveis para a sua apreciação.\n\nEstamos disponíveis para qualquer esclarecimento." };
-    setSubject(draft.subject); setMessage(draft.message);
+    setOriginalMessage(null); setOpen(true); setBusy(true); setError(""); setSent(false); setAttachments([]);
+    let savedDraft = null;
+    try { savedDraft = JSON.parse(localStorage.getItem(draftKey) || "null"); } catch { savedDraft = null; }
+    if (savedDraft && typeof savedDraft === "object") {
+      setIncludeProposal(savedDraft.includeProposal !== false);
+      setDeliveryIncluded(Boolean(savedDraft.deliveryIncluded));
+      setAssemblyIncluded(Boolean(savedDraft.assemblyIncluded));
+      setIncludeGroup(Boolean(savedDraft.includeGroup));
+      setEmail(typeof savedDraft.email === "string" ? savedDraft.email : "");
+      setSubject(typeof savedDraft.subject === "string" ? savedDraft.subject : "Orçamento · Vasto Império");
+      setMessage(typeof savedDraft.message === "string" ? savedDraft.message : "");
+    } else {
+      setIncludeProposal(true); setDeliveryIncluded(false); setAssemblyIncluded(false); setIncludeGroup(false);
+      setEmail(initialEmail || sale?.orderDetails?.email || "");
+      const draft = followUp && sale ? quoteFollowUpDraft(sale) : { subject: "Orçamento · Vasto Império", message: "Bom dia,\n\nSegue em anexo o nosso orçamento e os desenhos disponíveis para a sua apreciação.\n\nEstamos disponíveis para qualquer esclarecimento." };
+      const quoteLines = sale?.quoteLines || sale?.orderDetails?.artigos || [];
+      const isPicking = Boolean(sale && (sale.quoteType === "picking" || /picking|viga\s*z60|3\.\d+/i.test(`${sale.quoteDetails || ""} ${quoteLines.map((line) => `${line.produto || ""} ${line.refCompleta || ""}`).join(" ")}`)));
+      const pickingDelivery = "- Entrega prioritária: através de transportadora, com um custo adicional de 73,90 €, para que receba o material com a maior brevidade possível.\n\n- Entrega gratuita: oferecemos o transporte, mediante um prazo de entrega que poderá estender-se até 15 dias.";
+      setSubject(draft.subject);
+      setMessage(isPicking ? `${draft.message}\n\n${pickingDelivery}` : draft.message);
+      setExtraAttachments([]);
+    }
     try { if (!sale) setAttachments(await prepare()); }
     catch (failure) { setError(failure.message || "Não foi possível preparar os anexos."); }
     finally { setBusy(false); }
@@ -93,6 +117,7 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
       const response = await fetch("/api/admin/quote-email", { method: "POST", body: payload });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Não foi possível enviar.");
+      try { localStorage.removeItem(draftKey); } catch { /* The successful send still closes the draft in memory. */ }
       playSuccessCue();
       setSent(true);
       window.dispatchEvent(new CustomEvent("admin:email-sent", { detail: { sales: result.sentSales || [] } }));
@@ -100,6 +125,12 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
       if (result.sentCopySaved === false) setError(`O email foi enviado ao cliente. ${result.sentCopyError || "Não foi possível guardar a cópia em Enviados."} Não volte a enviar o email.`);
     } catch (failure) { setError(failure.message); }
     finally { setBusy(false); setSending(false); }
+  }
+  function closeComposer() {
+    if (!sent) {
+      try { localStorage.setItem(draftKey, JSON.stringify({ email, subject, message, includeProposal, deliveryIncluded, assemblyIncluded, includeGroup, savedAt: new Date().toISOString() })); } catch { /* Ignore unavailable browser storage. */ }
+    }
+    setOpen(false);
   }
   return <>
     <button type="button" onClick={start} title={followUp ? "Preparar lembrete de seguimento para o cliente" : emailWasSent ? "Orçamento já enviado por email. Clique para enviar novamente." : "Enviar orçamento por email"} aria-label={followUp ? "Relembrar cliente sobre o orçamento" : "Enviar orçamento por email"} className={`${emailWasSent && !followUp ? "quote-email-sent " : ""}${inlineAction ? "inline-flex h-9 min-w-[56px] flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full border border-orange-200 bg-orange-50 px-2.5 text-xs font-semibold text-orange-700 transition hover:bg-orange-100" : menuItem ? "flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs text-[#424245] hover:bg-[#f5f5f7]" : compact ? "grid h-8 w-8 cursor-pointer place-items-center rounded-full text-[#86868b] hover:bg-orange-50 hover:text-orange-600" : "inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-5 text-sm font-semibold text-orange-700 hover:bg-orange-100"}`}>{!inlineAction && <IoMailOutline />}{inlineAction ? (followUp ? "Relembrar" : "Email") : !compact && (followUp ? "Relembrar cliente" : "Enviar por email")}</button>
@@ -142,7 +173,7 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
       </div>}
 
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      <div className={styles.footer}><button type="button" disabled={busy || improving} onClick={() => setOpen(false)} className="cursor-pointer rounded-full px-5 py-3 text-sm disabled:opacity-50">Fechar</button>{!sent && <button disabled={busy || improving || (!sale && !attachments.length)} className="cursor-pointer rounded-full bg-orange-600 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Aguarde…" : "Enviar email"}</button>}</div>
+      <div className={styles.footer}><button type="button" disabled={busy || improving} onClick={closeComposer} className="cursor-pointer rounded-full px-5 py-3 text-sm disabled:opacity-50">Fechar</button>{!sent && <button disabled={busy || improving || (!sale && !attachments.length)} className="cursor-pointer rounded-full bg-orange-600 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Aguarde…" : "Enviar email"}</button>}</div>
     </form></div>, document.body)}
   </>;
 }

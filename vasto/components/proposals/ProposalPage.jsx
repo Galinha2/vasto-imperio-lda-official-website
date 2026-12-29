@@ -32,6 +32,10 @@ export default function ProposalPage({ initial, id, token, initialError = '' }) 
   const api = `/api/proposals/${id}/${token}`;
   const file = (asset, download = false) => `${api}/files/${selectedId}/${asset}${download ? '?download=1' : ''}`;
   useEffect(() => {
+    if (!initial || new URLSearchParams(window.location.search).has('adminPreview')) return;
+    fetch(api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'view' }), keepalive: true }).catch(() => {});
+  }, [api, initial]);
+  useEffect(() => {
     const section = document.getElementById('responder-proposta');
     if (!section || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(([entry]) => setAwardInView(entry.isIntersecting), { rootMargin: '0px 0px -90px 0px' });

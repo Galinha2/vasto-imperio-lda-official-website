@@ -37,7 +37,7 @@ export async function GET(request, { params }) {
         return NextResponse.json({ error: 'A página privada desta adjudicação não está disponível.' }, { status: 404, headers: noStore });
       }
       const token = openProposalToken(proposal.id, sealedToken);
-      return NextResponse.redirect(new URL(`/proposta/${proposal.id}/${token}`, request.url), { status: 303, headers: noStore });
+      return NextResponse.redirect(new URL(`/proposta/${proposal.id}/${token}?adminPreview=1`, request.url), { status: 303, headers: noStore });
     }
     if (resource === 'proof') {
       const { proof, buffer } = await readProposalProof(proposal?.accepted?.proof);
@@ -56,7 +56,7 @@ export async function GET(request, { params }) {
     }
     if (resource === 'admin-status') {
       if (!proposal) return NextResponse.json({ error: 'Proposta não encontrada.' }, { status: 404, headers: noStore });
-      return NextResponse.json({ revoked: Boolean(proposal.revoked), available: Boolean(proposal.linkCiphertext || proposal.accepted?.linkCiphertext) }, { headers: noStore });
+      return NextResponse.json({ revoked: Boolean(proposal.revoked), available: Boolean(proposal.linkCiphertext || proposal.accepted?.linkCiphertext), viewTracking: proposal.viewTracking || null }, { headers: noStore });
     }
     return NextResponse.json({ error: 'Ação da proposta inválida.' }, { status: 404, headers: noStore });
   } catch (error) {

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { assertOrigin } from '@/lib/admin/auth.mjs';
-import { getProposal, submitProposal, proposalHeaders } from '@/lib/admin/proposals.mjs';
+import { authorizedProposal, getProposal, submitProposal, proposalHeaders } from '@/lib/admin/proposals.mjs';
+import { recordProposalView } from '@/lib/admin/proposal-store.mjs';
 import { notifyProposalAction } from '@/lib/admin/proposal-notifications.mjs';
 import { sealProposalToken } from '@/lib/admin/proposal-link-token.mjs';
 export const runtime = 'nodejs';
@@ -25,6 +26,11 @@ export async function POST(request, { params }) {
     if (raw.length > 8000) return NextResponse.json({ error: 'Pedido demasiado longo.' }, { status: 413, headers: proposalHeaders });
     let body; try { body = JSON.parse(raw); } catch { return NextResponse.json({ error: 'Pedido inválido.' }, { status: 400, headers: proposalHeaders }); }
     const { id, token } = await params;
+    if (body.action === 'view') {
+      await authorizedProposal(id, token);
+      const view = await recordProposalView(id);
+      return NextResponse.json({ ok: true, viewCount: view?.viewCount || 0 }, { headers: proposalHeaders });
+    }
     const linkCiphertext = body.action === 'accept' ? sealProposalToken(id, token) : null;
     const result = await submitProposal(id, token, body, {}, proofFile, linkCiphertext);
     try {

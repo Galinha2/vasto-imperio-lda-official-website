@@ -52,6 +52,8 @@ export default function ProposalLinkControls({ sale }) {
   if (!proposalIds.length) return null;
   const pageAvailable = pageProposalId && statuses[pageProposalId]?.available;
   const pageRevoked = pageProposalId && statuses[pageProposalId]?.revoked;
+  const viewTracking = pageProposalId && statuses[pageProposalId]?.viewTracking;
+  const lastViewed = viewTracking?.lastViewedAt ? new Date(viewTracking.lastViewedAt).toLocaleString("pt-PT", { dateStyle: "medium", timeStyle: "short" }) : "";
 
   return (
     <section className="mb-5 rounded-2xl border border-[#dce7ef] bg-white p-4 shadow-[0_4px_18px_rgba(27,58,79,.04)] sm:p-5" aria-label="Ligações da proposta">
@@ -67,6 +69,10 @@ export default function ProposalLinkControls({ sale }) {
           </button>
         </div>
       </div>
+      {loaded && <p className={`mt-3 flex items-center gap-1.5 text-[11px] ${viewTracking?.lastViewedAt ? "text-emerald-700" : "text-[#86868b]"}`} role="status">
+        <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${viewTracking?.lastViewedAt ? "bg-emerald-500" : "bg-[#b8bec5]"}`} />
+        {viewTracking?.lastViewedAt ? `Cliente abriu a página · ${lastViewed}${viewTracking.viewCount > 1 ? ` · ${viewTracking.viewCount} acessos` : ""}` : "Ainda não há nenhuma abertura registada"}
+      </p>}
       {!loaded && !error && <p className="mt-3 text-[11px] text-[#86868b]">A consultar o estado da ligação…</p>}
       {loaded && (!pageAvailable || pageRevoked) && <p className="mt-3 text-[11px] text-[#737b85]">{!pageAvailable ? "A página privada não está disponível nesta versão. Reenvie a proposta para criar uma nova ligação." : "Ligação desativada. Ative-a para permitir novamente o acesso do cliente."}</p>}
       {error && <p role="alert" className="mt-3 text-xs text-red-600">{error}</p>}

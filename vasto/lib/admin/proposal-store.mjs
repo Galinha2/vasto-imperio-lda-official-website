@@ -66,6 +66,33 @@ export async function commitProposal(expected, next, changes) {
   await writeJson(path.join(directory(), `proposal-${expected.id}.json`), next);
 }
 
+export async function recordProposalView(id, now = new Date().toISOString()) {
+  return withProposalMutation(async () => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const proposal = await readProposal(id);
+      if (!proposal || proposal.revoked) return null;
+      const previous = proposal.viewTracking || {};
+      const lastViewedAt = Date.parse(previous.lastViewedAt || "") || 0;
+      if (Date.parse(now) - lastViewedAt < 60_000) return previous;
+      const next = {
+        ...proposal,
+        viewTracking: {
+          firstViewedAt: previous.firstViewedAt || now,
+          lastViewedAt: now,
+          viewCount: (Number(previous.viewCount) || 0) + 1,
+        },
+      };
+      try {
+        await commitProposal(proposal, next, []);
+        return next.viewTracking;
+      } catch (error) {
+        if (error.status !== 409 || attempt === 2) throw error;
+      }
+    }
+    return null;
+  });
+}
+
 // Read only this customer's profile; consult earlier quotes only for missing contact data.
 export async function proposalCustomerContact(sale) {
   const { sameQuoteCustomer } = await import('./quote-groups.mjs');

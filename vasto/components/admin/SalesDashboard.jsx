@@ -1317,7 +1317,7 @@ export default function SalesDashboard() {
                                         {deliveryDistances[sale.id]?.distanceKm !== undefined && <div className={`mt-2 rounded-xl border px-3 py-2 text-xs ${deliveryDistances[sale.id].withinRadius ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
                                           <p className="font-semibold">{deliveryDistances[sale.id].withinRadius ? "Entrega gratuita: dentro de 50 km de uma das sedes" : "Fora do raio gratuito de 50 km das duas sedes"}</p>
                                           <p className="mt-1 font-normal">{deliveryDistances[sale.id].distances?.map((base) => `${base.name}: ${base.distanceKm.toLocaleString("pt-PT", { maximumFractionDigits: 1 })} km`).join(" · ")}</p>
-                                          <p className="mt-1 break-words font-normal opacity-80">Localização encontrada: {deliveryDistances[sale.id].matchedAddress}</p>
+                                          <p className="mt-1 break-words font-normal opacity-80">{deliveryDistances[sale.id].locationPrecision === "postal_code" ? "Localização aproximada pelo código postal" : "Localização encontrada"}: {deliveryDistances[sale.id].matchedAddress}</p>
                                           <p className="mt-1 font-normal opacity-80">Estimativa em linha reta desde o centro de cada localidade; a distância por estrada será diferente.</p>
                                         </div>}
                                         {deliveryDistances[sale.id]?.error && <p role="status" className="mt-2 text-xs text-red-600">{deliveryDistances[sale.id].error}</p>}

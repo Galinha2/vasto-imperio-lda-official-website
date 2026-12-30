@@ -216,6 +216,7 @@ export default function SalesDashboard() {
   const [deletingImage, setDeletingImage] = useState("");
   const [saleToDelete, setSaleToDelete] = useState(null);
   const [deliveryPrompt, setDeliveryPrompt] = useState(null);
+  const [deliveryDistances, setDeliveryDistances] = useState({});
   const [confirmationPeriodPrompt, setConfirmationPeriodPrompt] = useState(null);
   const [cancelOrderPrompt, setCancelOrderPrompt] = useState(null);
   const [deliveryDate, setDeliveryDate] = useState("");
@@ -277,6 +278,16 @@ export default function SalesDashboard() {
     if (response.status === 401) { router.replace("/admin/login"); router.refresh(); }
     if (!response.ok) throw new Error(result.error || "Não foi possível completar o pedido.");
     return result;
+  }
+
+  async function calculateDeliveryDistance(sale) {
+    setDeliveryDistances((current) => ({ ...current, [sale.id]: { loading: true } }));
+    try {
+      const result = await api(`/api/admin/sales/${sale.id}?deliveryDistance=1`);
+      setDeliveryDistances((current) => ({ ...current, [sale.id]: { ...result, loading: false } }));
+    } catch (distanceError) {
+      setDeliveryDistances((current) => ({ ...current, [sale.id]: { loading: false, error: distanceError.message } }));
+    }
   }
 
   useEffect(() => {
@@ -1296,7 +1307,23 @@ export default function SalesDashboard() {
                                     <div><dt className="text-[#86868b]">Contacto telefónico</dt><dd className="mt-0.5 font-medium text-[#424245]">{sale.orderDetails.telefone || "—"}</dd></div>
                                     <div><dt className="text-[#86868b]">Montagem</dt><dd className="mt-0.5 font-medium text-[#424245]">{sale.orderDetails.montagem === null ? "Não aplicável" : sale.orderDetails.montagem ? "Sim" : "Não"}</dd></div>
                                     <div><dt className="text-[#86868b]">Morada fiscal</dt><dd className="mt-0.5 font-medium text-[#424245]">{sale.orderDetails.moradaFiscal || "—"}</dd></div>
-                                    <div><dt className="text-[#86868b]">Morada de envio</dt><dd className="mt-0.5 font-medium text-[#424245]">{sale.orderDetails.moradaEnvio || "—"}</dd></div>
+                                    <div className="sm:col-span-2 lg:col-span-3">
+                                      <dt className="text-[#86868b]">Morada de envio</dt>
+                                      <dd className="mt-0.5 font-medium text-[#424245]">{sale.orderDetails.moradaEnvio || sale.orderDetails.moradaFiscal || "—"}</dd>
+                                      {(sale.orderDetails.moradaEnvio || sale.orderDetails.moradaFiscal) && <div className="mt-2">
+                                        <button type="button" disabled={deliveryDistances[sale.id]?.loading} onClick={() => calculateDeliveryDistance(sale)} className="inline-flex h-8 cursor-pointer items-center rounded-full border border-[#d8e6f0] bg-[#f5faff] px-3 text-xs font-semibold text-[#176b9b] transition hover:bg-[#eaf5fc] disabled:cursor-wait disabled:opacity-60">
+                                          {deliveryDistances[sale.id]?.loading ? "A calcular distância…" : deliveryDistances[sale.id]?.distanceKm !== undefined ? "Calcular novamente" : "Calcular distância desde a Benedita"}
+                                        </button>
+                                        {deliveryDistances[sale.id]?.distanceKm !== undefined && <div className={`mt-2 rounded-xl border px-3 py-2 text-xs ${deliveryDistances[sale.id].withinRadius ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
+                                          <p className="font-semibold">{deliveryDistances[sale.id].withinRadius ? "Entrega gratuita: dentro de 50 km de uma das sedes" : "Fora do raio gratuito de 50 km das duas sedes"}</p>
+                                          <p className="mt-1 font-normal">{deliveryDistances[sale.id].distances?.map((base) => `${base.name}: ${base.distanceKm.toLocaleString("pt-PT", { maximumFractionDigits: 1 })} km`).join(" · ")}</p>
+                                          <p className="mt-1 break-words font-normal opacity-80">Localização encontrada: {deliveryDistances[sale.id].matchedAddress}</p>
+                                          <p className="mt-1 font-normal opacity-80">Estimativa em linha reta desde o centro de cada localidade; a distância por estrada será diferente.</p>
+                                        </div>}
+                                        {deliveryDistances[sale.id]?.error && <p role="status" className="mt-2 text-xs text-red-600">{deliveryDistances[sale.id].error}</p>}
+                                        <p className="mt-1 text-[10px] text-[#86868b]">Ao calcular, a morada é consultada no OpenStreetMap. O resultado não fica guardado.</p>
+                                      </div>}
+                                    </div>
                                     {sale.orderDetails.observacoes && <div><dt className="text-[#86868b]">Observações</dt><dd className="mt-0.5 whitespace-pre-wrap font-medium text-[#424245]">{sale.orderDetails.observacoes}</dd></div>}
                                   </dl>
                                   {sale.orderDetails.detalhes && <div className="mt-4 border-t border-[#f0f0f2] pt-3"><p className="text-[11px] font-medium text-[#86868b]">Configuração</p><p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-[#424245]">{sale.orderDetails.detalhes}</p></div>}

@@ -47,11 +47,14 @@ export async function POST(request) {
     const transporter = nodemailer.createTransport({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT), secure: Number(process.env.SMTP_PORT) === 465, auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } });
     let proposalLink = null;
     if (form.get("includeProposal") === "true") {
+      let deliveryOptions = [];
+      try { deliveryOptions = JSON.parse(String(form.get("deliveryOptions") || "[]")); }
+      catch { return NextResponse.json({ error: "As opções de entrega não são válidas." }, { status: 400 }); }
       if (!id) {
         const prepared = attachments.slice(0, form.getAll("attachments").length);
         saleIds = [await registerEmailQuote(prepared, email)];
       }
-      const created = await createProposal({ saleIds, recipient: email, deliveryIncluded: form.get("deliveryIncluded") === "true", assemblyIncluded: form.get("assemblyIncluded") === "true" }, documents.length ? { getPdf: async (saleId) => documents.find(document => document.record.id === saleId) } : {});
+      const created = await createProposal({ saleIds, recipient: email, deliveryIncluded: form.get("deliveryIncluded") === "true", assemblyIncluded: form.get("assemblyIncluded") === "true", deliveryOptions }, documents.length ? { getPdf: async (saleId) => documents.find(document => document.record.id === saleId) } : {});
       const origin = process.env.NODE_ENV === "production" ? "https://www.vastoimperio.pt" : new URL(request.url).origin;
       proposalLink = { id: created.proposal.id, url: origin + created.path, count: saleIds.length };
     }

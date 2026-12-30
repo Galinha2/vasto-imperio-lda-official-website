@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import { IoSparklesOutline, IoMailOutline } from "react-icons/io5";
 import AdminEmailSendingOverlay from "./AdminEmailSendingOverlay";
 import { playSuccessCue, prepareSuccessCue } from "@/lib/ui/send-cue.mjs";
+import { calculateEvoracksFreight } from "@/lib/evoracks-freight.mjs";
 
 export default function QuoteEmailButton({ prepare, sale, groupSales, compact = false, menuItem = false, inlineAction = false, initialEmail = "", followUp = false }) {
   const draftKey = `admin-quote-email:${followUp ? "follow-up" : "quote"}:${sale?.id || `new-${String(initialEmail).trim().toLowerCase() || "manual"}`}`;
@@ -21,6 +22,7 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
   const selectedSales = sale ? (includeGroup && groupSales?.length > 1 ? groupSales : [sale]) : [];
   const [sentRecordIds, setSentRecordIds] = useState([]);
   const emailWasSent = Boolean(sale?.emailSentAt || (sale && sentRecordIds.includes(sale.id)));
+  const hasManualDelivery = selectedSales.some((item) => (item.quoteLines || item.orderDetails?.artigos || []).some((line) => line.isPortes || /^0\./.test(String(line.refCompleta || "")) || /portes?\s*(?:de\s*)?envio|transporte\s*(?:de\s*)?entrega/i.test(String(typeof line.produto === "string" ? line.produto : line.produto?.produto || line.descricao || ""))));
   useEffect(() => {
     const update = (event) => setSentRecordIds((current) => [...new Set([...current, ...(event.detail?.sales || []).filter((item) => item.emailSentAt).map((item) => item.id)])]);
     window.addEventListener("admin:email-sent", update);
@@ -39,6 +41,14 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
   const [previews, setPreviews] = useState([]);
+  const [deliveryContext, setDeliveryContext] = useState(null);
+  const deliveryLines = selectedSales.flatMap((item) => item.quoteLines || item.orderDetails?.artigos || []).filter((line) => !line.isPortes && (line.supplierCode || /^3\./.test(String(line.refCompleta || ""))));
+  const deliveryWeightKg = deliveryLines.reduce((sum, line) => sum + (Number(line.peso) || 0) * (Number(line.unidades) || 0), 0);
+  const expressPrice = calculateEvoracksFreight(deliveryWeightKg, deliveryContext?.shippingRates || []);
+  const deliveryOptions = Number.isFinite(expressPrice) && expressPrice > 0 ? [
+    { id: "standard", label: "Entrega standard", price: Number((expressPrice * 0.33).toFixed(2)), description: "O prazo de entrega poderá estender-se até 15 dias." },
+    { id: "express", label: "Entrega prioritária por transportadora", price: expressPrice, description: "Expedição prioritária através da transportadora EVORACKS." },
+  ] : [];
   useEffect(() => {
     if (!open || sent) return;
     try {
@@ -68,7 +78,7 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
   }
 
   async function start() {
-    setOriginalMessage(null); setOpen(true); setBusy(true); setError(""); setSent(false); setAttachments([]);
+    setOriginalMessage(null); setOpen(true); setBusy(true); setError(""); setSent(false); setAttachments([]); setDeliveryContext(sale && !followUp && !hasManualDelivery ? { loading: true } : null);
     let savedDraft = null;
     try { savedDraft = JSON.parse(localStorage.getItem(draftKey) || "null"); } catch { savedDraft = null; }
     if (savedDraft && typeof savedDraft === "object") {
@@ -83,12 +93,20 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
       setIncludeProposal(true); setDeliveryIncluded(false); setAssemblyIncluded(false); setIncludeGroup(false);
       setEmail(initialEmail || sale?.orderDetails?.email || "");
       const draft = followUp && sale ? quoteFollowUpDraft(sale) : { subject: "Orçamento · Vasto Império", message: "Bom dia,\n\nSegue em anexo o nosso orçamento e os desenhos disponíveis para a sua apreciação.\n\nEstamos disponíveis para qualquer esclarecimento." };
-      const quoteLines = sale?.quoteLines || sale?.orderDetails?.artigos || [];
-      const isPicking = Boolean(sale && (sale.quoteType === "picking" || /picking|viga\s*z60|3\.\d+/i.test(`${sale.quoteDetails || ""} ${quoteLines.map((line) => `${line.produto || ""} ${line.refCompleta || ""}`).join(" ")}`)));
-      const pickingDelivery = "- Entrega prioritária: através de transportadora, com um custo adicional de 73,90 €, para que receba o material com a maior brevidade possível.\n\n- Entrega gratuita: oferecemos o transporte, mediante um prazo de entrega que poderá estender-se até 15 dias.";
       setSubject(draft.subject);
-      setMessage(isPicking ? `${draft.message}\n\n${pickingDelivery}` : draft.message);
+      setMessage(draft.message);
       setExtraAttachments([]);
+    }
+    if (sale && !followUp && hasManualDelivery) setDeliveryIncluded(false);
+    if (sale && !followUp && !hasManualDelivery) {
+      try {
+        const response = await fetch(`/api/admin/sales/${sale.id}?deliveryDistance=1`, { cache: "no-store" });
+        const context = await response.json();
+        if (!response.ok) throw new Error(context.error || "Não foi possível calcular a zona de entrega.");
+        setDeliveryContext(context);
+        if (context.withinRadius) setDeliveryIncluded(true);
+        else if (!savedDraft) setDeliveryIncluded(false);
+      } catch (failure) { setDeliveryContext({ loading: false, error: failure.message }); }
     }
     try { if (!sale) setAttachments(await prepare()); }
     catch (failure) { setError(failure.message || "Não foi possível preparar os anexos."); }
@@ -107,8 +125,14 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
   async function send(event) {
     event.preventDefault(); prepareSuccessCue(); setBusy(true); setSending(true); setError("");
     try {
+      if (includeProposal && sale && !followUp && !hasManualDelivery && !deliveryIncluded) {
+        if (deliveryContext?.withinRadius === true) throw new Error("A morada está dentro dos 50 km de uma sede. Confirme se quer incluir a entrega gratuita.");
+        if (deliveryContext?.withinRadius !== false) throw new Error("Não foi possível confirmar a zona de entrega. Confirme a morada ou marque a entrega como incluída.");
+        if (!deliveryOptions.length) throw new Error("Não foi possível calcular os dois portes. Confirme os pesos dos artigos e atualize a tabela EVORACKS.");
+      }
       const payload = new FormData();
-      if (includeProposal) { payload.append("includeProposal", "true"); payload.append("deliveryIncluded", String(deliveryIncluded)); payload.append("assemblyIncluded", String(assemblyIncluded)); }
+      if (includeProposal) { payload.append("includeProposal", "true"); payload.append("deliveryIncluded", String(deliveryIncluded && !hasManualDelivery)); payload.append("assemblyIncluded", String(assemblyIncluded)); }
+      if (includeProposal && sale && !hasManualDelivery && !deliveryIncluded && deliveryOptions.length) payload.append("deliveryOptions", JSON.stringify(deliveryOptions));
       payload.append("email", email); payload.append("subject", subject); payload.append("message", message);
       if (sale) { payload.append("saleId", sale.id); if (includeGroup) payload.append("includeGroup", "true"); if (followUp) payload.append("followUp", "true"); }
       else attachments.forEach(({ blob, name }) => payload.append("attachments", blob, name));
@@ -143,7 +167,13 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
         <section className="space-y-3 rounded-2xl border border-orange-200 bg-orange-50/40 p-4" aria-label="Página privada da proposta">
           <label className="flex cursor-pointer items-start gap-3 text-sm"><input type="checkbox" checked={includeProposal} disabled={busy} onChange={(event) => setIncludeProposal(event.target.checked)} className="mt-1 accent-orange-600" /><span><strong>Incluir botão para consultar e adjudicar</strong><span className="mt-1 block text-xs leading-relaxed text-gray-500">O cliente pode ver o orçamento e os desenhos, pedir contacto ou adjudicar com pagamento faseado (1/3 + 2/3) ou integral. IBAN: PT50 0170 3378 0304 0019 8612 2.</span></span></label>
           {includeProposal && <div className="space-y-3 border-t border-orange-100 pt-3">
-            <div className="flex flex-wrap gap-4 text-xs"><label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={deliveryIncluded} disabled={busy} onChange={(event) => setDeliveryIncluded(event.target.checked)} className="accent-orange-600" />Confirmo: entrega incluída</label><label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={assemblyIncluded} disabled={busy} onChange={(event) => setAssemblyIncluded(event.target.checked)} className="accent-orange-600" />Confirmo: montagem incluída</label></div>
+            {sale && !followUp && !hasManualDelivery && <div className="rounded-xl border border-[#dce8f2] bg-[#f5faff] p-3 text-xs leading-relaxed text-[#365c73]">
+              {deliveryContext?.loading ? <p>A verificar a distância e os portes…</p> : deliveryContext?.error ? <p className="text-amber-800">{deliveryContext.error} Pode confirmar manualmente se a entrega fica incluída.</p> : deliveryContext?.withinRadius ? <p>A morada fica a {deliveryContext.distances?.map((base) => `${base.distanceKm.toLocaleString("pt-PT", { maximumFractionDigits: 1 })} km de ${base.name}`).join(" e ")}. Está dentro dos 50 km de uma sede.</p> : deliveryContext?.withinRadius === false ? <><p>A morada fica fora dos 50 km das duas sedes. Peso EVORACKS considerado: {deliveryWeightKg.toLocaleString("pt-PT", { maximumFractionDigits: 2 })} kg.</p>{deliveryOptions.length ? <div className="mt-2 grid gap-1.5 sm:grid-cols-2">{deliveryOptions.map((option) => <div key={option.id} className="rounded-lg border border-[#dce8f2] bg-white px-3 py-2"><strong>{option.label} · {new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(option.price)}</strong><span className="mt-0.5 block text-[11px] text-[#6e6e73]">{option.description}</span></div>)}</div> : <p className="mt-1 text-amber-800">Não foi possível calcular os portes por peso. Confirme se a tabela EVORACKS e os pesos dos artigos estão atualizados.</p>}</> : <p>Não foi possível classificar a zona de entrega.</p>}
+              <p className="mt-1 text-[10px] text-[#6e6e73]">Distâncias aproximadas em linha reta desde o centro de cada localidade.</p>
+            </div>}
+            <div className="flex flex-wrap gap-4 text-xs">{!hasManualDelivery && <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={deliveryIncluded} disabled={busy} onChange={(event) => setDeliveryIncluded(event.target.checked)} className="accent-orange-600" />{deliveryContext?.withinRadius ? "Confirmo: entrega gratuita incluída (até 50 km)" : "Oferecer entrega gratuita neste orçamento"}</label>}<label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={assemblyIncluded} disabled={busy} onChange={(event) => setAssemblyIncluded(event.target.checked)} className="accent-orange-600" />Confirmo: montagem incluída</label></div>
+            {includeProposal && sale && !hasManualDelivery && !deliveryIncluded && deliveryContext?.withinRadius === false && deliveryOptions.length > 0 && <p className="text-[11px] leading-relaxed text-[#365c73]">As duas modalidades aparecem na página privada e o cliente escolhe uma ao adjudicar. A entrega standard custa 33% da tarifa EVORACKS e poderá demorar até 15 dias; a prioritária usa a tarifa integral.</p>}
+            <p className="text-[11px] leading-relaxed text-gray-500">Estas indicações só aparecem na página se as assinalar. Os valores e descontos são retirados de cada orçamento. {!sale && "O orçamento e os desenhos preparados serão também guardados nas vendas."} Os anexos extra seguem apenas no email.</p>
             <p className="text-[11px] leading-relaxed text-gray-500">Estas indicações só aparecem na página se as assinalar. Os valores e descontos são retirados de cada orçamento. {!sale && "O orçamento e os desenhos preparados serão também guardados nas vendas."} Os anexos extra seguem apenas no email.</p>
             <div className="rounded-xl bg-white p-3"><span className="inline-flex rounded-lg bg-orange-600 px-4 py-2.5 text-xs font-semibold text-white">Ver orçamento e adjudicar →</span><p className="mt-2 text-[10px] text-gray-400">Pré-visualização do botão incluído automaticamente no email.</p></div>
           </div>}

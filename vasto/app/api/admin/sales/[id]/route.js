@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { assertSession, assertOrigin } from "@/lib/admin/auth.mjs";
 import { updateSaleWorkflow, deleteSale, listSales, getSale } from "@/lib/admin/store.mjs";
+import { getEvoracksCatalog } from "@/lib/admin/evoracks-storage.mjs";
+import { calculateEvoracksFreight } from "@/lib/evoracks-freight.mjs";
 import { signedEmail } from "@/lib/email/signature.mjs";
 import { sendMailWithSentCopy } from "@/lib/email/send-with-sent-copy.mjs";
 import { readFile } from "node:fs/promises";
@@ -16,6 +18,45 @@ export async function GET(request, { params }) {
     const { id } = await params;
     const sale = await getSale(id);
     if (!sale || sale.mergedInto || sale.mergeArchived) return NextResponse.json({ error: 'Orçamento não encontrado.' }, { status: 404 });
+    if (new URL(request.url).searchParams.get("deliveryDistance") === "1") {
+      const address = String(sale.orderDetails?.moradaEnvio || sale.orderDetails?.moradaFiscal || "").trim();
+      if (!address) return NextResponse.json({ error: "Este orçamento não tem uma morada de entrega para localizar." }, { status: 422 });
+      const query = new URLSearchParams({ format: "jsonv2", limit: "1", countrycodes: "pt", q: `${address}, Portugal` });
+      const response = await fetch(`https://nominatim.openstreetmap.org/search?${query}`, {
+        headers: { "User-Agent": "VastoImperioAdmin/1.0 (geral@vastoimperio.pt)", "Accept-Language": "pt-PT,pt;q=0.9" },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) throw Object.assign(new Error("O serviço de localização está temporariamente indisponível."), { status: 502 });
+      const matches = await response.json();
+      const destination = matches?.[0];
+      if (!destination || !Number.isFinite(Number(destination.lat)) || !Number.isFinite(Number(destination.lon))) {
+        return NextResponse.json({ error: "Não foi possível localizar esta morada. Confirma que inclui localidade e código postal." }, { status: 422 });
+      }
+      const origins = [
+        { name: "Benedita", lat: 39.4257209, lon: -8.9800702 },
+        { name: "Santar (Nelas)", lat: 40.5708793, lon: -7.8958696 },
+      ];
+      const radians = (degrees) => degrees * Math.PI / 180;
+      const distances = origins.map((origin) => {
+        const latitudeDelta = radians(Number(destination.lat) - origin.lat);
+        const longitudeDelta = radians(Number(destination.lon) - origin.lon);
+        const haversine = Math.sin(latitudeDelta / 2) ** 2 + Math.cos(radians(origin.lat)) * Math.cos(radians(Number(destination.lat))) * Math.sin(longitudeDelta / 2) ** 2;
+        const distanceKm = 6371 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
+        return { name: origin.name, distanceKm: Math.round(distanceKm * 10) / 10, withinRadius: distanceKm <= 50 };
+      });
+      const nearest = distances.reduce((closest, item) => item.distanceKm < closest.distanceKm ? item : closest);
+      let freight = null;
+      let shippingRates = [];
+      try {
+        const catalog = await getEvoracksCatalog();
+        shippingRates = Array.isArray(catalog?.shipping) ? catalog.shipping : [];
+        const lines = sale.quoteLines || sale.orderDetails?.artigos || [];
+        const supplierLines = lines.filter((line) => !line.isPortes && (line.supplierCode || /^3\./.test(String(line.refCompleta || ""))));
+        const weightKg = supplierLines.reduce((sum, line) => sum + (Number(line.peso) || 0) * (Number(line.unidades) || 0), 0);
+        if (catalog?.shipping?.length && weightKg > 0) freight = { weightKg: Math.round(weightKg * 100) / 100, expressPrice: calculateEvoracksFreight(weightKg, catalog.shipping) };
+      } catch { /* Distance classification remains available when the supplier catalog is not configured. */ }
+      return NextResponse.json({ distances, nearestBase: nearest.name, withinRadius: distances.some((item) => item.withinRadius), matchedAddress: destination.display_name, freight, shippingRates }, { headers: { "Cache-Control": "no-store" } });
+    }
     return NextResponse.json({ sale }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) { return NextResponse.json({ error: error.status ? error.message : 'Não foi possível consultar o orçamento.' }, { status: error.status || 500 }); }
 }

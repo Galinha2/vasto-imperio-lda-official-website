@@ -38,13 +38,22 @@ export async function registerEmailQuote(attachments, email) {
   return sale.id;
 }
 
-export async function createProposal({ saleIds, recipient, deliveryIncluded = false, assemblyIncluded = false }, deps = {}) {
+export async function createProposal({ saleIds, recipient, deliveryIncluded = false, assemblyIncluded = false, deliveryOptions = [] }, deps = {}) {
   if (!Array.isArray(saleIds) || !saleIds.length || saleIds.length > 20 || new Set(saleIds).size !== saleIds.length) throw fail('Selecione entre 1 e 20 orçamentos.');
   if (typeof deliveryIncluded !== 'boolean' || typeof assemblyIncluded !== 'boolean') throw fail('Confirme as condições de entrega e montagem.');
+  if (!Array.isArray(deliveryOptions) || deliveryOptions.length && (deliveryIncluded || deliveryOptions.length !== 2)) throw fail('Confirme as opções de entrega.');
+  const cleanDeliveryOptions = deliveryOptions.map(option => ({ id: String(option?.id || ''), label: String(option?.label || '').trim().slice(0, 120), price: Number(option?.price), description: String(option?.description || '').trim().slice(0, 240) }));
+  if (cleanDeliveryOptions.length && (!cleanDeliveryOptions.some(option => option.id === 'standard') || !cleanDeliveryOptions.some(option => option.id === 'express') || cleanDeliveryOptions.some(option => !['standard', 'express'].includes(option.id) || !option.label || !Number.isFinite(option.price) || option.price < 0 || option.price > 100000))) throw fail('As opções de entrega não são válidas.');
+  if (cleanDeliveryOptions.length) {
+    const standard = cleanDeliveryOptions.find(option => option.id === 'standard');
+    const express = cleanDeliveryOptions.find(option => option.id === 'express');
+    if (Math.abs(standard.price - Number((express.price * 0.33).toFixed(2))) > 0.001) throw fail('O valor da entrega standard deve corresponder a 33% da prioritária.');
+  }
   recipient = customerEmail(recipient);
   if (!recipient) throw fail('Indique o email do cliente.');
   const quotes = [];
   let first;
+  let hasManualDelivery = false;
   for (const saleId of saleIds) {
     const { record: sale, buffer } = await (deps.getPdf || getPdf)(saleId);
     if (sale.mergedInto || sale.mergeArchived) throw fail('Este orçamento já não está disponível.', 409);
@@ -53,15 +62,18 @@ export async function createProposal({ saleIds, recipient, deliveryIncluded = fa
     let editable = null;
     try { editable = await (deps.editableQuote || editableQuote)(sale, buffer); }
     catch (error) { if (error.status !== 422) throw error; /* The original PDF is still available in full. */ }
+    const lines = editable?.lines || sale.quoteLines || sale.orderDetails?.artigos || [];
+    if (lines.some(line => line.isPortes || /^0\./.test(String(line.refCompleta || '')) || /portes?\s*(?:de\s*)?envio|transporte\s*(?:de\s*)?entrega/i.test(String(typeof line.produto === 'string' ? line.produto : line.produto?.produto || line.descricao || '')))) hasManualDelivery = true;
     const quote = publicQuote(sale, editable);
     if (quote.total <= 0) throw fail('A proposta deve ter um valor total superior a zero.');
     quotes.push({ saleId, identity: proposalIdentity(sale), quote });
   }
   const token = randomBytes(32).toString('base64url');
   const proposalId = randomUUID();
+  const effectiveDeliveryOptions = hasManualDelivery ? [] : cleanDeliveryOptions;
   const proposal = { id: proposalId, tokenHash: digest(token), createdAt: new Date().toISOString(), recipient,
     linkCiphertext: sealProposalToken(proposalId, token),
-    deliveryIncluded, assemblyIncluded, iban: PROPOSAL_IBAN, quotes, accepted: null, contact: null, revoked: false };
+    deliveryIncluded: hasManualDelivery ? false : deliveryIncluded, assemblyIncluded, deliveryOptions: effectiveDeliveryOptions, iban: PROPOSAL_IBAN, quotes, accepted: null, contact: null, revoked: false };
   await (deps.insertProposal || repository.insertProposal)(proposal);
   return { proposal, token, path: `/proposta/${proposal.id}/${token}` };
 }
@@ -117,7 +129,7 @@ export function assertCurrentProposal(proposal, sales) {
 }
 export function publicProposal(proposal, sales, profile = {}) {
   const accepted = proposal.accepted ? Object.fromEntries(Object.entries(proposal.accepted).filter(([key]) => key !== 'linkCiphertext')) : null;
-  return { id: proposal.id, confirmationEmailStatus: proposal.notificationDelivery?.['accept:customer']?.status || 'pending', approvalEmailStatus: proposal.notificationDelivery?.['approved:customer']?.status || 'pending', createdAt: proposal.createdAt, deliveryIncluded: proposal.deliveryIncluded, assemblyIncluded: proposal.assemblyIncluded,
+  return { id: proposal.id, confirmationEmailStatus: proposal.notificationDelivery?.['accept:customer']?.status || 'pending', approvalEmailStatus: proposal.notificationDelivery?.['approved:customer']?.status || 'pending', createdAt: proposal.createdAt, deliveryIncluded: proposal.deliveryIncluded, deliveryOptions: proposal.deliveryOptions || [], assemblyIncluded: proposal.assemblyIncluded,
     iban: proposal.iban, email: proposal.recipient, accepted: accepted ? { ...accepted, proof: publicProof(accepted.proof), review: { status: proposalReviewStatus(accepted), at: accepted.review?.at || null } } : null, contact: proposal.contact,
     quotes: proposal.quotes.map(item => { const sale = sales.find(sale => sale.id === item.saleId); return { ...withProposalArticleImages(item.quote), deliveryStatus: sale?.deliveryStatus || 'por_entregar', deliveryScheduledDate: sale?.deliveryScheduledDate || '', orderCancelledAt: sale?.orderCancelledAt || null, contact: savedProposalContact(sale, proposal.recipient, profile), canAccept: !sale?.orderCancelledAt && !proposal.accepted && sale?.status === 'em_preparacao' && !sale.quoteNotSelected && !sale.portalAcceptance }; }) };
 }
@@ -139,7 +151,8 @@ export function validateProposalAction(input) {
   const notes = typeof input.notes === 'string' ? input.notes.trim() : '';
   if (notes.length > 2000) throw fail('As observações devem ter até 2000 caracteres.');
   if (input.action === 'accept' && (input.confirm !== true || !['phased', 'full'].includes(input.paymentMethod))) throw fail('Escolha a modalidade e confirme que pretende adjudicar o orçamento.');
-  return { action: input.action, saleId: input.saleId, name, email, phone, notes, ...(input.action === 'accept' ? { paymentMethod: input.paymentMethod, proofUnavailable: input.proofUnavailable === true } : {}) };
+  if (input.action === 'accept' && input.deliveryOptionId != null && !['standard', 'express'].includes(input.deliveryOptionId)) throw fail('Escolha uma modalidade de entrega válida.');
+  return { action: input.action, saleId: input.saleId, name, email, phone, notes, ...(input.action === 'accept' ? { paymentMethod: input.paymentMethod, deliveryOptionId: String(input.deliveryOptionId || ''), proofUnavailable: input.proofUnavailable === true } : {}) };
 }
 
 // Pure transition, shared by local storage tests and the transactional cloud adapter.
@@ -148,7 +161,7 @@ export function proposalAction(proposal, sales, input, now = new Date().toISOStr
   if (!selected) throw fail('Este orçamento não pertence à proposta.', 404);
   assertCurrentProposal(proposal, sales);
   if (input.action === 'accept' && proposal.accepted) {
-    if (proposal.accepted.saleId !== input.saleId || proposal.accepted.paymentMethod !== input.paymentMethod) throw fail('Esta proposta já foi adjudicada com outra seleção. Contacte a nossa equipa para alterar.', 409);
+    if (proposal.accepted.saleId !== input.saleId || proposal.accepted.paymentMethod !== input.paymentMethod || (proposal.accepted.deliveryOptionId || '') !== input.deliveryOptionId) throw fail('Esta proposta já foi adjudicada com outra seleção. Contacte a nossa equipa para alterar.', 409);
     return { proposal, changes: [], repeated: true };
   }
   if (input.action === 'contact' && proposal.contact) return { proposal, changes: [], repeated: true };
@@ -156,16 +169,25 @@ export function proposalAction(proposal, sales, input, now = new Date().toISOStr
   if (input.action === 'accept' && (sale.status === 'confirmada' || sale.quoteNotSelected || sale.portalAcceptance)) throw fail('Este orçamento já foi confirmado ou substituído. Contacte a nossa equipa.', 409);
   if (input.action === 'accept' && sale.quoteGroupId && sales.some(other => other.id !== sale.id && other.quoteGroupId === sale.quoteGroupId && (other.status === 'confirmada' || (other.portalAcceptance && proposalReviewStatus(other.portalAcceptance) !== 'rejected')))) throw fail('Outra versão deste orçamento já foi enviada para análise ou confirmada. Contacte a nossa equipa.', 409);
   if (input.action === 'accept' && !proof && !input.proofUnavailable) throw fail('Anexe o comprovativo ou indique que não o consegue enviar para concluir a adjudicação.');
+  const deliveryOption = proposal.deliveryOptions?.find(option => option.id === input.deliveryOptionId);
+  if (input.action === 'accept' && proposal.deliveryOptions?.length && !deliveryOption) throw fail('Escolha uma modalidade de entrega antes de adjudicar.');
+  if (input.action === 'accept' && !proposal.deliveryOptions?.length && input.deliveryOptionId) throw fail('Esta proposta não tem opções de entrega adicionais.');
+  const shipping = deliveryOption?.price || 0;
+  const totalCents = Math.round((selected.quote.total + shipping) * 100);
+  const total = totalCents / 100;
+  const depositCents = Math.round(totalCents / 3);
+  const deposit = depositCents / 100;
+  const balance = (totalCents - depositCents) / 100;
   const noteId = randomUUID();
   const event = { ...input, noteId, at: now, proposalId: proposal.id, ...(input.action === 'accept' ? {
-    proof, proofUnavailable: !proof && input.proofUnavailable, review: { status: 'pending' }, total: selected.quote.total, dueNow: input.paymentMethod === 'phased' ? selected.quote.deposit : selected.quote.total,
+    proof, proofUnavailable: !proof && input.proofUnavailable, review: { status: 'pending' }, quoteTotal: selected.quote.total, shipping, deliveryOption: deliveryOption?.label || (proposal.deliveryIncluded ? 'Entrega incluída' : ''), total, dueNow: input.paymentMethod === 'phased' ? deposit : total,
     ...(linkCiphertext ? { linkCiphertext } : {}),
-    dueAfterDelivery: input.paymentMethod === 'phased' ? selected.quote.balance : 0,
+    dueAfterDelivery: input.paymentMethod === 'phased' ? balance : 0,
     iban: proposal.iban, deliveryIncluded: proposal.deliveryIncluded, assemblyIncluded: proposal.assemblyIncluded,
   } : {}) };
   const noteText = input.action === 'contact'
     ? `Pedido de contacto através da proposta. ${input.name} · ${input.phone} · ${input.email}${input.notes ? `\n${input.notes}` : ''}`
-    : `Adjudicação através da proposta por ${input.name} · ${input.email}${input.phone ? ` · ${input.phone}` : ''}. Modalidade: ${input.paymentMethod === 'phased' ? '1/3 na adjudicação e 2/3 após entrega' : 'pronto pagamento'}. Total: ${event.total.toFixed(2)} EUR. Adjudicação em análise, aguarda aprovação da equipa. ${proof ? `Comprovativo anexado: ${proof.name}. Pagamento por verificar.` : 'Sem comprovativo anexado; cliente pediu validação da transferência diretamente no banco.'}${input.notes ? `\n${input.notes}` : ''}`;
+    : `Adjudicação através da proposta por ${input.name} · ${input.email}${input.phone ? ` · ${input.phone}` : ''}. Modalidade: ${input.paymentMethod === 'phased' ? '1/3 na adjudicação e 2/3 após entrega' : 'pronto pagamento'}.${event.deliveryOption ? ` Entrega: ${event.deliveryOption}${event.shipping ? ` (+${event.shipping.toFixed(2)} EUR)` : ''}.` : ''} Total: ${event.total.toFixed(2)} EUR. Adjudicação em análise, aguarda aprovação da equipa. ${proof ? `Comprovativo anexado: ${proof.name}. Pagamento por verificar.` : 'Sem comprovativo anexado; cliente pediu validação da transferência diretamente no banco.'}${input.notes ? `\n${input.notes}` : ''}`;
   const updated = { ...sale, updatedAt: now, ...(input.action === 'accept' ? {
     portalAcceptance: event,
   } : { portalContactRequest: event }), customerNotes: [...(sale.customerNotes || []), {

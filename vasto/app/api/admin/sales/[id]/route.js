@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { assertSession, assertOrigin } from "@/lib/admin/auth.mjs";
-import { updateSaleWorkflow, deleteSale, listSales, getSale } from "@/lib/admin/store.mjs";
+import { updateSaleWorkflow, deleteSale, listSales, getSale, getPdf, rememberCustomerAddressFromQuote } from "@/lib/admin/store.mjs";
 import { getEvoracksCatalog } from "@/lib/admin/evoracks-storage.mjs";
 import { calculateEvoracksFreight } from "@/lib/evoracks-freight.mjs";
+import { parseSalePdf } from "@/lib/admin/pdf.mjs";
 import { signedEmail } from "@/lib/email/signature.mjs";
 import { sendMailWithSentCopy } from "@/lib/email/send-with-sent-copy.mjs";
 import { readFile } from "node:fs/promises";
@@ -20,7 +21,28 @@ export async function GET(request, { params }) {
     if (!sale || sale.mergedInto || sale.mergeArchived) return NextResponse.json({ error: 'Orçamento não encontrado.' }, { status: 404 });
     if (new URL(request.url).searchParams.get("deliveryDistance") === "1") {
       const params = new URL(request.url).searchParams;
-      const storedAddress = String(sale.orderDetails?.moradaEnvio || sale.orderDetails?.moradaFiscal || "").trim();
+      let fiscalAddress = String(sale.orderDetails?.moradaFiscal || "").trim();
+      let storedAddress = String(sale.orderDetails?.moradaEnvio || fiscalAddress).trim();
+      let addressFromPdf = false;
+      let customerAddressSaved = null;
+      if (!fiscalAddress) {
+        try {
+          const document = await getPdf(id);
+          const parsed = await parseSalePdf(document.buffer, sale.fileName);
+          fiscalAddress = String(parsed.customerAddress || "").trim();
+          if (fiscalAddress) {
+            addressFromPdf = true;
+            if (!storedAddress) storedAddress = fiscalAddress;
+          }
+        } catch (error) {
+          if (error.status) console.error("[admin-delivery-address] Não foi possível recuperar a morada fiscal do PDF.");
+        }
+      }
+      if (fiscalAddress) {
+        try {
+          customerAddressSaved = Boolean(await rememberCustomerAddressFromQuote({ name: sale.customerName, nif: sale.nif, address: fiscalAddress, email: sale.orderDetails?.email, phone: sale.orderDetails?.telefone || sale.customerPhone }));
+        } catch { customerAddressSaved = false; }
+      }
       const suppliedAddress = String(params.get("address") || "").trim().slice(0, 500);
       const suppliedSource = ["ficha", "historico"].includes(params.get("addressSource")) ? params.get("addressSource") : "nif";
       const address = storedAddress || suppliedAddress;
@@ -34,7 +56,7 @@ export async function GET(request, { params }) {
       const matches = await response.json();
       const destination = matches?.[0];
       if (!destination || !Number.isFinite(Number(destination.lat)) || !Number.isFinite(Number(destination.lon))) {
-        return NextResponse.json({ error: "Não foi possível localizar esta morada. Confirma que inclui localidade e código postal." }, { status: 422 });
+        return NextResponse.json({ error: "Não foi possível localizar esta morada. Confirma que inclui localidade e código postal.", customerAddressSaved, matchedAddress: storedAddress || suppliedAddress, addressSource: addressFromPdf || sale.orderDetails?.moradaFiscal ? "orcamento" : suppliedSource }, { status: 422 });
       }
       const origins = [
         { name: "Benedita", lat: 39.4257209, lon: -8.9800702 },
@@ -59,7 +81,7 @@ export async function GET(request, { params }) {
         const weightKg = supplierLines.reduce((sum, line) => sum + (Number(line.peso) || 0) * (Number(line.unidades) || 0), 0);
         if (catalog?.shipping?.length && weightKg > 0) freight = { weightKg: Math.round(weightKg * 100) / 100, expressPrice: calculateEvoracksFreight(weightKg, catalog.shipping) };
       } catch { /* Distance classification remains available when the supplier catalog is not configured. */ }
-      return NextResponse.json({ distances, nearestBase: nearest.name, withinRadius: distances.some((item) => item.withinRadius), matchedAddress: destination.display_name, addressSource: storedAddress ? "orcamento" : suppliedSource, freight, shippingRates }, { headers: { "Cache-Control": "no-store" } });
+      return NextResponse.json({ distances, nearestBase: nearest.name, withinRadius: distances.some((item) => item.withinRadius), matchedAddress: destination.display_name, addressSource: addressFromPdf || sale.orderDetails?.moradaEnvio || sale.orderDetails?.moradaFiscal ? "orcamento" : suppliedSource, customerAddressSaved, freight, shippingRates }, { headers: { "Cache-Control": "no-store" } });
     }
     return NextResponse.json({ sale }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) { return NextResponse.json({ error: error.status ? error.message : 'Não foi possível consultar o orçamento.' }, { status: error.status || 500 }); }

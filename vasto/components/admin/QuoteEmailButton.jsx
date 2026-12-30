@@ -43,6 +43,9 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
   const [sent, setSent] = useState(false);
   const [previews, setPreviews] = useState([]);
   const [deliveryContext, setDeliveryContext] = useState(null);
+  const [existingProposal, setExistingProposal] = useState(null);
+  const [proposalEditBlocked, setProposalEditBlocked] = useState(false);
+  const [proposalEditBlockMessage, setProposalEditBlockMessage] = useState("");
   const deliveryLines = selectedSales.flatMap((item) => item.quoteLines || item.orderDetails?.artigos || []).filter((line) => !line.isPortes && (line.supplierCode || /^3\./.test(String(line.refCompleta || ""))));
   const deliveryWeightKg = deliveryLines.reduce((sum, line) => sum + (Number(line.peso) || 0) * (Number(line.unidades) || 0), 0);
   const expressPrice = calculateEvoracksFreight(deliveryWeightKg, deliveryContext?.shippingRates || []);
@@ -80,6 +83,7 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
 
   async function start() {
     setOriginalMessage(null); setOpen(true); setBusy(true); setError(""); setSent(false); setAttachments([]); setDeliveryContext(sale && !followUp && !hasManualDelivery ? { loading: true } : null);
+    setExistingProposal(null); setProposalEditBlocked(false); setProposalEditBlockMessage("");
     let savedDraft = null;
     try { savedDraft = JSON.parse(localStorage.getItem(draftKey) || "null"); } catch { savedDraft = null; }
     if (savedDraft && typeof savedDraft === "object") {
@@ -99,6 +103,33 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
       setMessage(draft.message);
       setExtraAttachments([]);
     }
+    let editingExistingProposal = false;
+    const linkedProposalId = !followUp && sale ? (sale.portalAcceptance?.proposalId || sale.quoteProposalId) : "";
+    if (linkedProposalId) {
+      try {
+        const response = await fetch(`/api/admin/proposals/${linkedProposalId}?resource=admin-status`, { cache: "no-store" });
+        const result = await response.json();
+        if (response.ok && result.available && !result.revoked && !result.terms?.accepted) {
+          editingExistingProposal = true;
+          setExistingProposal({ id: linkedProposalId, terms: result.terms });
+          setDeliveryIncluded(Boolean(result.terms.deliveryIncluded));
+          setAssemblyIncluded(Boolean(result.terms.assemblyIncluded));
+          setFullPaymentOnly((result.terms.paymentOptions || ["phased", "full"]).length === 1);
+        } else if (result.terms?.accepted) {
+          setProposalEditBlocked(true);
+          setProposalEditBlockMessage("Esta proposta já foi adjudicada. As opções ficam bloqueadas para preservar as condições aceites.");
+          setIncludeProposal(false);
+        } else {
+          setProposalEditBlocked(true);
+          setProposalEditBlockMessage(result.revoked ? "A ligação está desativada. Ative-a no orçamento antes de editar ou enviar esta página." : "Não foi possível carregar a página existente. Atualize o admin antes de enviar para evitar criar outra ligação.");
+          setIncludeProposal(false);
+        }
+      } catch {
+        setProposalEditBlocked(true);
+        setProposalEditBlockMessage("Não foi possível carregar a página existente. Atualize o admin antes de enviar para evitar criar outra ligação.");
+        setIncludeProposal(false);
+      }
+    }
     if (sale && !followUp && hasManualDelivery) setDeliveryIncluded(false);
     if (sale && !followUp && !hasManualDelivery) {
       try {
@@ -113,11 +144,13 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
             context = await response.json();
           }
         }
-        if (!response.ok) throw new Error(context.error || "Não foi possível calcular a zona de entrega.");
+        if (!response.ok) throw Object.assign(new Error(context.error || "Não foi possível calcular a zona de entrega."), { deliveryContext: context });
         setDeliveryContext(context);
-        if (context.withinRadius) setDeliveryIncluded(true);
-        else if (!savedDraft) setDeliveryIncluded(false);
-      } catch (failure) { setDeliveryContext({ loading: false, error: failure.message }); }
+        if (!editingExistingProposal) {
+          if (context.withinRadius) setDeliveryIncluded(true);
+          else if (!savedDraft) setDeliveryIncluded(false);
+        }
+      } catch (failure) { setDeliveryContext({ ...(failure.deliveryContext || {}), loading: false, error: failure.message }); }
     }
     try { if (!sale) setAttachments(await prepare()); }
     catch (failure) { setError(failure.message || "Não foi possível preparar os anexos."); }
@@ -136,13 +169,14 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
   async function send(event) {
     event.preventDefault(); prepareSuccessCue(); setBusy(true); setSending(true); setError("");
     try {
-      if (includeProposal && sale && !followUp && !hasManualDelivery && !deliveryIncluded) {
+      if (includeProposal && sale && !followUp && !existingProposal && !hasManualDelivery && !deliveryIncluded) {
         if (deliveryContext?.withinRadius === true) throw new Error("A morada está dentro dos 50 km de uma sede. Confirme se quer incluir a entrega gratuita.");
         if (deliveryContext?.withinRadius !== false) throw new Error("Não foi possível confirmar a zona de entrega. Confirme a morada ou marque a entrega como incluída.");
         if (!deliveryOptions.length) throw new Error("Não foi possível calcular os dois portes. Confirme os pesos dos artigos e atualize a tabela EVORACKS.");
       }
       const payload = new FormData();
       if (includeProposal) { payload.append("includeProposal", "true"); payload.append("deliveryIncluded", String(deliveryIncluded && !hasManualDelivery)); payload.append("assemblyIncluded", String(assemblyIncluded)); payload.append("paymentOptions", JSON.stringify(fullPaymentOnly ? ["full"] : ["phased", "full"])); }
+      if (includeProposal && existingProposal) payload.append("proposalId", existingProposal.id);
       if (includeProposal && sale && !hasManualDelivery && !deliveryIncluded && deliveryOptions.length) payload.append("deliveryOptions", JSON.stringify(deliveryOptions));
       payload.append("email", email); payload.append("subject", subject); payload.append("message", message);
       if (sale) { payload.append("saleId", sale.id); if (includeGroup) payload.append("includeGroup", "true"); if (followUp) payload.append("followUp", "true"); }
@@ -176,11 +210,16 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
       <div className={styles.editor}>
         {groupSales?.length > 1 && <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-orange-200 bg-orange-50/60 p-4 text-sm"><input type="checkbox" checked={includeGroup} onChange={(event) => setIncludeGroup(event.target.checked)} className="mt-1 accent-orange-600" /><span><strong>Enviar grupo completo ({groupSales.length} orçamentos)</strong><span className="mt-1 block text-xs text-gray-500">Inclui todos os PDFs e desenhos deste grupo num único email. Confirme os anexos na pré-visualização.</span></span></label>}
         <section className="space-y-3 rounded-2xl border border-orange-200 bg-orange-50/40 p-4" aria-label="Página privada da proposta">
-          <label className="flex cursor-pointer items-start gap-3 text-sm"><input type="checkbox" checked={includeProposal} disabled={busy} onChange={(event) => setIncludeProposal(event.target.checked)} className="mt-1 accent-orange-600" /><span><strong>Incluir botão para consultar e adjudicar</strong><span className="mt-1 block text-xs leading-relaxed text-gray-500">O cliente pode ver o orçamento e os desenhos, pedir contacto ou adjudicar com {fullPaymentOnly ? "pagamento total" : "pagamento faseado (1/3 + 2/3) ou total"}. IBAN: PT50 0170 3378 0304 0019 8612 2.</span></span></label>
+          <label className="flex cursor-pointer items-start gap-3 text-sm"><input type="checkbox" checked={includeProposal} disabled={busy || proposalEditBlocked} onChange={(event) => setIncludeProposal(event.target.checked)} className="mt-1 accent-orange-600" /><span><strong>Incluir botão para consultar e adjudicar</strong><span className="mt-1 block text-xs leading-relaxed text-gray-500">O cliente pode ver o orçamento e os desenhos, pedir contacto ou adjudicar com {fullPaymentOnly ? "pagamento total" : "pagamento faseado (1/3 + 2/3) ou total"}. IBAN: PT50 0170 3378 0304 0019 8612 2.</span></span></label>
+          {proposalEditBlocked && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-900">{proposalEditBlockMessage}</p>}
           {includeProposal && <div className="space-y-3 border-t border-orange-100 pt-3">
+            {existingProposal && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs leading-relaxed text-emerald-900"><strong>Esta proposta já tem uma página privada.</strong> As opções abaixo serão atualizadas nessa mesma ligação; não será criada outra página.</div>}
+            {existingProposal?.terms?.deliveryOptions?.length > 0 && <div className="rounded-xl border border-[#dce8f2] bg-[#f5faff] p-3 text-xs leading-relaxed text-[#365c73]"><strong>Portes atualmente guardados nesta página</strong>{existingProposal.terms.deliveryOptions.map(option => <p key={option.id} className="mt-1">{option.label} · {new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(option.price)}{option.description ? ` · ${option.description}` : ""}</p>)}<p className="mt-1">Estes valores mantêm-se, salvo se escolher entrega incluída.</p></div>}
             {sale && !followUp && !hasManualDelivery && <div className="rounded-xl border border-[#dce8f2] bg-[#f5faff] p-3 text-xs leading-relaxed text-[#365c73]">
               {deliveryContext?.loading ? <p>A verificar a distância e os portes…</p> : deliveryContext?.error ? <p className="text-amber-800">{deliveryContext.error} Pode confirmar manualmente se a entrega fica incluída.</p> : deliveryContext?.withinRadius ? <p>A morada fica a {deliveryContext.distances?.map((base) => `${base.distanceKm.toLocaleString("pt-PT", { maximumFractionDigits: 1 })} km de ${base.name}`).join(" e ")}. Está dentro dos 50 km de uma sede.</p> : deliveryContext?.withinRadius === false ? <><p>A morada fica fora dos 50 km das duas sedes. Peso EVORACKS considerado: {deliveryWeightKg.toLocaleString("pt-PT", { maximumFractionDigits: 2 })} kg.</p>{deliveryOptions.length ? <div className="mt-2 grid gap-1.5 sm:grid-cols-2">{deliveryOptions.map((option) => <div key={option.id} className="rounded-lg border border-[#dce8f2] bg-white px-3 py-2"><strong>{option.label} · {new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(option.price)}</strong><span className="mt-0.5 block text-[11px] text-[#6e6e73]">{option.description}</span></div>)}</div> : <p className="mt-1 text-amber-800">Não foi possível calcular os portes por peso. Confirme se a tabela EVORACKS e os pesos dos artigos estão atualizados.</p>}</> : <p>Não foi possível classificar a zona de entrega.</p>}
               {deliveryContext?.addressSource && deliveryContext?.matchedAddress && <p className="mt-1 text-[10px] text-[#6e6e73]">Morada localizada {deliveryContext.addressSource === "orcamento" ? "no orçamento" : deliveryContext.addressSource === "ficha" ? "na ficha do cliente" : deliveryContext.addressSource === "historico" ? "no histórico do cliente" : "através do NIF"}: {deliveryContext.matchedAddress}</p>}
+              {deliveryContext?.customerAddressSaved === true && <p className="mt-1 text-[10px] font-medium text-emerald-700">Morada fiscal confirmada no orçamento e guardada na ficha do cliente.</p>}
+              {deliveryContext?.customerAddressSaved === false && <p className="mt-1 text-[10px] font-medium text-red-700">A morada foi encontrada no orçamento, mas não foi possível guardá-la na ficha do cliente.</p>}
               <p className="mt-1 text-[10px] text-[#6e6e73]">Distâncias aproximadas em linha reta desde o centro de cada localidade.</p>
             </div>}
             <div className="flex flex-wrap gap-4 text-xs">{!hasManualDelivery && <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={deliveryIncluded} disabled={busy} onChange={(event) => setDeliveryIncluded(event.target.checked)} className="accent-orange-600" />{deliveryContext?.withinRadius ? "Confirmo: entrega gratuita incluída (até 50 km)" : "Oferecer entrega gratuita neste orçamento"}</label>}<label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={assemblyIncluded} disabled={busy} onChange={(event) => setAssemblyIncluded(event.target.checked)} className="accent-orange-600" />Confirmo: montagem incluída</label></div>

@@ -467,6 +467,7 @@ export default async function generateBudgetPdf({ linhas, descontoSelecionado, d
       subject: "VASTO_SALES_V1:" + btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({
         customerName: resolvedCustomerName,
         nif: String(dadosEmpresa?.nif || nif || ""),
+        customerAddress: [dadosEmpresa?.morada, dadosEmpresa?.codigoPostal].filter(Boolean).join(", ").slice(0, 500),
         issuedAt,
         subtotal: Number(linhas.reduce((sum, line) => sum + lineNet(line, descontoSelecionado), 0).toFixed(2)),
         vat: Number(linhas.reduce((sum, line) => sum + lineNet(line, descontoSelecionado) * 0.23, 0).toFixed(2)),

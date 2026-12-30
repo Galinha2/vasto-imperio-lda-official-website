@@ -148,6 +148,29 @@ export async function saveCustomerProfile(id, record) {
   await writeLocalJson(path.join(directory(), 'customers.json'), [{ id, record }, ...profiles.filter(item => item.id !== id)]);
 }
 
+export async function rememberCustomerAddressFromQuote({ name, nif, address, email = "", phone = "" }) {
+  const cleanName = String(name || "").trim().slice(0, 150);
+  const cleanNif = /^\d{9}$/.test(String(nif || "")) ? String(nif) : "";
+  const cleanAddress = String(address || "").trim().slice(0, 500);
+  if (!cleanAddress || (!cleanNif && (!cleanName || /^(cliente|nif não encontrado)$/i.test(cleanName)))) return null;
+  const normalize = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  const profiles = await listCustomerProfiles();
+  const existing = profiles.find(({ record }) => cleanNif ? record?.nif === cleanNif : normalize(record?.name) === normalize(cleanName));
+  if (existing?.record?.address?.trim()) return { ...existing.record, id: existing.id, alreadySaved: true };
+  const record = {
+    ...(existing?.record || {}),
+    name: existing?.record?.name || cleanName || "Cliente",
+    nif: existing?.record?.nif || cleanNif,
+    address: cleanAddress,
+    email: existing?.record?.email || String(email || "").trim().slice(0, 254),
+    phone: existing?.record?.phone || String(phone || "").trim().slice(0, 80),
+    originalKey: existing?.record?.originalKey || "",
+  };
+  const id = existing?.id || randomUUID();
+  await saveCustomerProfile(id, record);
+  return { ...record, id, alreadySaved: false };
+}
+
 export async function listQuoteEmails() {
   if (storageMode() === 'cloud') return (await cloud('/rest/v1/admin_quote_emails?select=record&order=sent_at.desc&limit=1000')).json().then(rows => rows.map(row => row.record));
   return readLocalJson(path.join(directory(), 'quote-emails.json'), []);

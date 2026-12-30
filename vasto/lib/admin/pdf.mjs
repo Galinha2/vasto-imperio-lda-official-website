@@ -17,12 +17,35 @@ function validate(data) {
     if (Math.abs(round(data.subtotal + data.vat) - data.total) > 0.03) throw new Error();
     return {
       ...(data.customerPhone && { customerPhone: customerPhone(data.customerPhone) }),
+      ...(typeof data.customerAddress === "string" && data.customerAddress.trim() && { customerAddress: data.customerAddress.trim().slice(0, 500) }),
       ...(/^\d{1,20}$/.test(String(data.quoteNumber || "")) && { quoteNumber: String(data.quoteNumber) }),
       ...(typeof data.quoteCreatedAt === "string" && Number.isFinite(Date.parse(data.quoteCreatedAt)) && { quoteCreatedAt: new Date(data.quoteCreatedAt).toISOString() }),
       ...(typeof data.quoteDetails === "string" && { quoteDetails: data.quoteDetails.slice(0, 4000) }),
       ...(["bancadas", "picking", "ligeiras", "racks"].includes(data.quoteType) && { quoteType: data.quoteType }),
       customerName: data.customerName.trim(), nif: /^\d{9}$/.test(data.nif || "") ? data.nif : "", issuedAt: data.issuedAt, subtotal: round(data.subtotal), vat: round(data.vat), total: round(data.total), source: data.source === "simulador" ? "simulador" : "orcamento" };
   } catch { throw bad("Não foi possível identificar com segurança o cliente, a data e os totais. Exporte novamente o PDF no orçamento ou simulador."); }
+}
+
+function addressFromPage(first) {
+  const greeting = first.find((item) => /Exmo\.\(s\) Senhor\(es\)/.test(item.str));
+  if (!greeting) return "";
+  const below = first.filter((item) => item.x >= greeting.x - 3 && item.y < greeting.y && item.y > greeting.y - 65).sort((a, b) => b.y - a.y);
+  const nameLine = below[0];
+  const nameItems = nameLine ? below.filter((item) => Math.abs(item.height - nameLine.height) < 1 && item.y >= nameLine.y - 50) : [];
+  const nameBottomY = nameItems.length ? Math.min(...nameItems.map(item => item.y)) : nameLine?.y;
+  if (!Number.isFinite(nameBottomY)) return "";
+  const customerRows = [];
+  for (const item of first.filter(part => part.x >= greeting.x - 3 && part.y < nameBottomY - 0.5 && part.y > greeting.y - 90)) {
+    let row = customerRows.find(entry => Math.abs(entry.y - item.y) < 2.5);
+    if (!row) { row = { y: item.y, items: [] }; customerRows.push(row); }
+    row.items.push(item);
+  }
+  customerRows.sort((a, b) => b.y - a.y);
+  customerRows.forEach(row => row.items.sort((a, b) => a.x - b.x));
+  const postalIndex = customerRows.findIndex(row => row.items.map(item => item.str).join(" ").match(/\b\d{4}-\d{3}\b/));
+  if (postalIndex < 0) return "";
+  return customerRows.slice(Math.max(0, postalIndex - 4), postalIndex + 1)
+    .map(row => row.items.map(item => item.str.trim()).join(" ").trim()).filter(Boolean).join(", ").slice(0, 500);
 }
 
 function fromText(pages, title) {
@@ -45,13 +68,15 @@ function fromText(pages, title) {
   const date = dates[0]?.str.trim().split("/");
   const greeting = first.find((item) => /Exmo\.\(s\) Senhor\(es\)/.test(item.str));
   let customerName = title?.includes("|") ? title.split("|").slice(1).join("|").trim() : "";
-  if (!customerName && greeting) {
+  if (greeting) {
     const below = first.filter((item) => item.x >= greeting.x - 3 && item.y < greeting.y && item.y > greeting.y - 65).sort((a, b) => b.y - a.y);
     const nameLine = below[0];
-    if (nameLine) customerName = below.filter((item) => Math.abs(item.height - nameLine.height) < 1 && item.y >= nameLine.y - 50).map((item) => item.str.trim()).join(" ");
+    const nameItems = nameLine ? below.filter((item) => Math.abs(item.height - nameLine.height) < 1 && item.y >= nameLine.y - 50) : [];
+    if (!customerName && nameLine) customerName = nameItems.map((item) => item.str.trim()).join(" ");
   }
+  const customerAddress = addressFromPage(first);
   const nif = text.match(/V\/\s*Contribuinte:\s*(\d{9})/i)?.[1] || "";
-  return validate({ customerName: customerName || "Cliente", nif, issuedAt: date ? `${date[2]}-${date[1]}-${date[0]}` : "", subtotal: rowAfter("Total Líquido:"), vat: rowAfter("Total IVA:"), total: rowAfter("TOTAL:"), source: /Configura[çc][aã]o|Estantes de carga|Estantes picking|Racks industriais/i.test(text) ? "simulador" : "orcamento" });
+  return validate({ customerName: customerName || "Cliente", customerAddress, nif, issuedAt: date ? `${date[2]}-${date[1]}-${date[0]}` : "", subtotal: rowAfter("Total Líquido:"), vat: rowAfter("Total IVA:"), total: rowAfter("TOTAL:"), source: /Configura[çc][aã]o|Estantes de carga|Estantes picking|Racks industriais/i.test(text) ? "simulador" : "orcamento" });
 }
 
 export async function parseSalePdf(buffer, fileName) {
@@ -76,6 +101,12 @@ export async function parseSalePdf(buffer, fileName) {
         pages.push(content.items.filter((item) => item.str?.trim()).map((item) => ({ str: item.str, x: item.transform[4], y: item.transform[5], height: item.height })));
       }
       data = fromText(pages, metadata.info?.Title);
+    }
+    if (!data.customerAddress) {
+      const page = await document.getPage(1);
+      const content = await page.getTextContent();
+      const first = content.items.filter(item => item.str?.trim()).map(item => ({ str: item.str, x: item.transform[4], y: item.transform[5], height: item.height }));
+      data.customerAddress = addressFromPage(first);
     }
     const now = new Date().toISOString();
     return { ...data, id: createHash("sha256").update(buffer).digest("hex"), fileName: String(fileName || "orcamento.pdf").replace(/[\r\n]/g, "").slice(0, 180), status: "em_preparacao", uploadedAt: now, updatedAt: now };

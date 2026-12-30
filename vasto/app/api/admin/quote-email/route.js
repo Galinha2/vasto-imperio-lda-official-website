@@ -1,5 +1,8 @@
-import { createProposal, registerEmailQuote } from "@/lib/admin/proposals.mjs";
-import { markSaleEmailSent, saveQuoteEmail } from "@/lib/admin/store.mjs";
+import { createProposal, registerEmailQuote, updateProposalTerms } from "@/lib/admin/proposals.mjs";
+import { readProposal } from "@/lib/admin/proposal-store.mjs";
+import { openProposalToken } from "@/lib/admin/proposal-link-token.mjs";
+import { markSaleEmailSent, saveQuoteEmail, rememberCustomerAddressFromQuote } from "@/lib/admin/store.mjs";
+import { parseSalePdf } from "@/lib/admin/pdf.mjs";
 import { quoteEmailAttachments } from "@/lib/admin/quote-email-attachments.mjs";
 import { validateAttachment } from "@/lib/email/attachments.mjs";
 import { readFile } from "node:fs/promises";
@@ -36,6 +39,19 @@ export async function POST(request) {
       saleIds = selected.saleIds;
       documents = selected.documents;
     }
+    let profileAddressWarning = false;
+    for (const { record, buffer } of documents) {
+      let address = String(record.orderDetails?.moradaFiscal || "").trim();
+      let parsed = null;
+      if (!address) {
+        try { parsed = await parseSalePdf(buffer, record.fileName); address = String(parsed.customerAddress || "").trim(); }
+        catch { /* Older or externally generated PDFs may not expose searchable customer text. */ }
+      }
+      if (!address) continue;
+      try {
+        await rememberCustomerAddressFromQuote({ name: record.customerName || parsed?.customerName, nif: record.nif || parsed?.nif, address, email: record.orderDetails?.email, phone: record.orderDetails?.telefone || record.customerPhone });
+      } catch { profileAddressWarning = true; }
+    }
     const uploaded = [...(!id ? form.getAll("attachments") : []), ...form.getAll("extraAttachments")];
     if (form.getAll("extraAttachments").length > 10 || uploaded.length > 12) return NextResponse.json({ error: "Pode adicionar até 10 anexos extra por email." }, { status: 400 });
     for (const file of uploaded) {
@@ -57,9 +73,19 @@ export async function POST(request) {
         const prepared = attachments.slice(0, form.getAll("attachments").length);
         saleIds = [await registerEmailQuote(prepared, email)];
       }
-      const created = await createProposal({ saleIds, recipient: email, deliveryIncluded: form.get("deliveryIncluded") === "true", assemblyIncluded: form.get("assemblyIncluded") === "true", deliveryOptions, paymentOptions }, documents.length ? { getPdf: async (saleId) => documents.find(document => document.record.id === saleId) } : {});
       const origin = process.env.NODE_ENV === "production" ? "https://www.vastoimperio.pt" : new URL(request.url).origin;
-      proposalLink = { id: created.proposal.id, url: origin + created.path, count: saleIds.length };
+      const existingProposalId = String(form.get("proposalId") || "");
+      if (existingProposalId) {
+        const existing = await readProposal(existingProposalId);
+        const belongsToSelectedSale = documents.some(({ record }) => record.quoteProposalId === existingProposalId || (record.quoteProposalIds || []).includes(existingProposalId));
+        if (!id || !existing || !belongsToSelectedSale) throw Object.assign(new Error("A ligação existente não corresponde a este orçamento. Atualize o admin e tente novamente."), { status: 409 });
+        const updated = await updateProposalTerms(existingProposalId, { deliveryIncluded: form.get("deliveryIncluded") === "true", assemblyIncluded: form.get("assemblyIncluded") === "true", paymentOptions });
+        const token = openProposalToken(updated.id, updated.linkCiphertext);
+        proposalLink = { id: updated.id, url: `${origin}/proposta/${updated.id}/${token}`, count: updated.quotes.length };
+      } else {
+        const created = await createProposal({ saleIds, recipient: email, deliveryIncluded: form.get("deliveryIncluded") === "true", assemblyIncluded: form.get("assemblyIncluded") === "true", deliveryOptions, paymentOptions }, documents.length ? { getPdf: async (saleId) => documents.find(document => document.record.id === saleId) } : {});
+        proposalLink = { id: created.proposal.id, url: origin + created.path, count: saleIds.length };
+      }
     }
     const signatureLogo = await readFile(path.join(process.cwd(), "public", "logo.png"));
     attachments.push({ filename: "vasto-imperio.png", content: signatureLogo, contentType: "image/png", cid: "vasto-signature-logo", contentDisposition: "inline" });
@@ -67,7 +93,7 @@ export async function POST(request) {
     const sentSales = [];
     const emailEventId = randomUUID();
     const attachmentNames = attachments.filter((attachment) => !attachment.cid).map((attachment) => attachment.filename);
-    let trackingWarning = "";
+    let trackingWarning = profileAddressWarning ? "O email foi enviado, mas não foi possível guardar a morada do orçamento na ficha do cliente." : "";
     try { await saveQuoteEmail({id:emailEventId, sentAt:new Date().toISOString(), to:email, subject, message, followUp, attachmentNames, saleIds, messageId:delivery.messageId || '', sentCopySaved:delivery.sentCopySaved, proposalId:proposalLink?.id || null}); }
     catch { trackingWarning = "O email foi enviado, mas não foi possível guardá-lo no histórico. Não volte a enviar por esse motivo."; }
     for (const saleId of saleIds) {

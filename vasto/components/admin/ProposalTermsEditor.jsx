@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { IoOptionsOutline } from "react-icons/io5";
 
 const euro = value => Number(value || 0).toLocaleString("pt-PT", { style: "currency", currency: "EUR" });
@@ -54,8 +55,8 @@ export default function ProposalTermsEditor({ proposalId, terms, revoked, onSave
     <button type="button" onClick={() => { setDeliveryIncluded(Boolean(terms.deliveryIncluded)); setAssemblyIncluded(Boolean(terms.assemblyIncluded)); setFullOnly((terms.paymentOptions || ["phased", "full"]).length === 1); setError(""); setOpen(true); }} className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-[#dfe3e8] bg-white px-4 text-xs font-semibold text-[#526170] transition hover:border-[#9ec9e5] hover:bg-[#f5faff] hover:text-[#0879c0]">
       <IoOptionsOutline />Editar opções da página
     </button>
-    {open && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#162432]/45 p-4" onMouseDown={event => { if (event.target === event.currentTarget && !busy) setOpen(false); }}>
-      <form role="dialog" aria-modal="true" aria-labelledby="proposal-terms-title" onSubmit={save} className="w-full max-w-xl rounded-[28px] border border-white/70 bg-white p-6 shadow-[0_24px_80px_rgba(0,0,0,.2)] sm:p-8">
+    {open && typeof document !== "undefined" && createPortal(<div className="fixed inset-0 z-[1300] flex items-center justify-center overflow-y-auto bg-[#162432]/45 p-4 backdrop-blur-sm" onMouseDown={event => { if (event.target === event.currentTarget && !busy) setOpen(false); }}>
+      <form data-admin-dialog="true" role="dialog" aria-modal="true" aria-labelledby="proposal-terms-title" onSubmit={save} className="my-auto w-full max-w-xl rounded-[28px] border border-white/70 bg-white p-6 shadow-[0_24px_80px_rgba(0,0,0,.2)] sm:p-8">
         <p className="text-[11px] font-semibold uppercase tracking-[.15em] text-[#0879c0]">Página privada do cliente</p>
         <h2 id="proposal-terms-title" className="mt-2 text-2xl font-semibold tracking-[-.04em] text-[#1d1d1f]">Editar opções de adjudicação</h2>
         <p className="mt-2 text-sm leading-relaxed text-[#6e6e73]">As alterações ficam na mesma página e ligação. Não é enviado um novo email.</p>
@@ -78,6 +79,6 @@ export default function ProposalTermsEditor({ proposalId, terms, revoked, onSave
         {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         <div className="mt-6 flex justify-end gap-2"><button type="button" disabled={busy} onClick={() => setOpen(false)} className="min-h-11 cursor-pointer rounded-full px-5 text-sm font-medium text-[#526170] hover:bg-[#f3f5f7]">{readOnly ? "Fechar" : "Cancelar"}</button>{!readOnly && <button type="submit" disabled={busy} className="min-h-11 cursor-pointer rounded-full bg-[#0879c0] px-5 text-sm font-semibold text-white transition hover:bg-[#066aa9] disabled:cursor-wait disabled:opacity-60">{busy ? "A guardar…" : "Guardar na mesma página"}</button>}</div>
       </form>
-    </div>}
+    </div>, document.body)}
   </>;
 }

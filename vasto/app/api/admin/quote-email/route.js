@@ -50,11 +50,14 @@ export async function POST(request) {
       let deliveryOptions = [];
       try { deliveryOptions = JSON.parse(String(form.get("deliveryOptions") || "[]")); }
       catch { return NextResponse.json({ error: "As opções de entrega não são válidas." }, { status: 400 }); }
+      let paymentOptions = ["phased", "full"];
+      try { paymentOptions = JSON.parse(String(form.get("paymentOptions") || '["phased","full"]')); }
+      catch { return NextResponse.json({ error: "As opções de pagamento não são válidas." }, { status: 400 }); }
       if (!id) {
         const prepared = attachments.slice(0, form.getAll("attachments").length);
         saleIds = [await registerEmailQuote(prepared, email)];
       }
-      const created = await createProposal({ saleIds, recipient: email, deliveryIncluded: form.get("deliveryIncluded") === "true", assemblyIncluded: form.get("assemblyIncluded") === "true", deliveryOptions }, documents.length ? { getPdf: async (saleId) => documents.find(document => document.record.id === saleId) } : {});
+      const created = await createProposal({ saleIds, recipient: email, deliveryIncluded: form.get("deliveryIncluded") === "true", assemblyIncluded: form.get("assemblyIncluded") === "true", deliveryOptions, paymentOptions }, documents.length ? { getPdf: async (saleId) => documents.find(document => document.record.id === saleId) } : {});
       const origin = process.env.NODE_ENV === "production" ? "https://www.vastoimperio.pt" : new URL(request.url).origin;
       proposalLink = { id: created.proposal.id, url: origin + created.path, count: saleIds.length };
     }

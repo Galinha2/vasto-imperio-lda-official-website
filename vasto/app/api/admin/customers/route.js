@@ -26,6 +26,32 @@ export async function POST(request) {
     assertSession(request); assertOrigin(request);
     const input=await request.json();
     const clean=(value,max)=>String(value || '').trim().slice(0,max);
+    if (input.action === 'remember-nif-address') {
+      const nif = clean(input.nif, 9);
+      const address = clean(input.address, 500);
+      if (!/^\d{9}$/.test(nif) || !address) return NextResponse.json({error:'NIF ou morada inválidos.'},{status:400});
+      const profiles = await listCustomerProfiles();
+      const existing = profiles.find(profile => profile.record?.nif === nif);
+      if (existing) {
+        // A ficha pode ter sido editada manualmente. Nunca substituir uma morada já confirmada.
+        if (existing.record.address?.trim()) return NextResponse.json({customer:{...existing.record,id:existing.id},alreadySaved:true});
+        const record = {
+          ...existing.record,
+          name: clean(input.name,150) || existing.record.name || 'Cliente',
+          nif,
+          address,
+        };
+        await saveCustomerProfile(existing.id, record);
+        return NextResponse.json({customer:{...record,id:existing.id},alreadySaved:false});
+      }
+      const record = {
+        name: clean(input.name,150) || 'Cliente', nif, address,
+        email:'', phone:'', originalKey:'',
+      };
+      const id = randomUUID();
+      await saveCustomerProfile(id, record);
+      return NextResponse.json({customer:{...record,id},alreadySaved:false});
+    }
     const record={name:clean(input.name,150),nif:clean(input.nif,9),address:clean(input.address,500),email:clean(input.email,254),phone:clean(input.phone,80),originalKey:clean(input.originalKey,200)};
     if (!record.name || (record.nif && !/^\d{9}$/.test(record.nif)) || (record.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(record.email))) return NextResponse.json({error:'Confirme o nome, o NIF e o email.'},{status:400});
     const profiles=await listCustomerProfiles();

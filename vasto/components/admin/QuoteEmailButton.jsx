@@ -18,6 +18,7 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
   const [includeProposal, setIncludeProposal] = useState(true);
   const [deliveryIncluded, setDeliveryIncluded] = useState(false);
   const [assemblyIncluded, setAssemblyIncluded] = useState(false);
+  const [fullPaymentOnly, setFullPaymentOnly] = useState(false);
   const [includeGroup, setIncludeGroup] = useState(false);
   const selectedSales = sale ? (includeGroup && groupSales?.length > 1 ? groupSales : [sale]) : [];
   const [sentRecordIds, setSentRecordIds] = useState([]);
@@ -52,9 +53,9 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
   useEffect(() => {
     if (!open || sent) return;
     try {
-      localStorage.setItem(draftKey, JSON.stringify({ email, subject, message, includeProposal, deliveryIncluded, assemblyIncluded, includeGroup, savedAt: new Date().toISOString() }));
+      localStorage.setItem(draftKey, JSON.stringify({ email, subject, message, includeProposal, deliveryIncluded, assemblyIncluded, fullPaymentOnly, includeGroup, savedAt: new Date().toISOString() }));
     } catch { /* Draft remains in the open composer if browser storage is unavailable. */ }
-  }, [open, sent, draftKey, email, subject, message, includeProposal, deliveryIncluded, assemblyIncluded, includeGroup]);
+  }, [open, sent, draftKey, email, subject, message, includeProposal, deliveryIncluded, assemblyIncluded, fullPaymentOnly, includeGroup]);
   useEffect(() => {
     if (!open) { setPreviews([]); return; }
     const files = [...(!sale ? attachments : []), ...extraAttachments.map((file) => ({ blob: file, name: file.name }))].map(({ blob, name }) => ({ name, type: attachmentType(name) || blob.type, url: URL.createObjectURL(blob) }));
@@ -85,12 +86,13 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
       setIncludeProposal(savedDraft.includeProposal !== false);
       setDeliveryIncluded(Boolean(savedDraft.deliveryIncluded));
       setAssemblyIncluded(Boolean(savedDraft.assemblyIncluded));
+      setFullPaymentOnly(Boolean(savedDraft.fullPaymentOnly));
       setIncludeGroup(Boolean(savedDraft.includeGroup));
       setEmail(typeof savedDraft.email === "string" ? savedDraft.email : "");
       setSubject(typeof savedDraft.subject === "string" ? savedDraft.subject : "Orçamento · Vasto Império");
       setMessage(typeof savedDraft.message === "string" ? savedDraft.message : "");
     } else {
-      setIncludeProposal(true); setDeliveryIncluded(false); setAssemblyIncluded(false); setIncludeGroup(false);
+      setIncludeProposal(true); setDeliveryIncluded(false); setAssemblyIncluded(false); setFullPaymentOnly(false); setIncludeGroup(false);
       setEmail(initialEmail || sale?.orderDetails?.email || "");
       const draft = followUp && sale ? quoteFollowUpDraft(sale) : { subject: "Orçamento · Vasto Império", message: "Bom dia,\n\nSegue em anexo o nosso orçamento e os desenhos disponíveis para a sua apreciação.\n\nEstamos disponíveis para qualquer esclarecimento." };
       setSubject(draft.subject);
@@ -100,8 +102,17 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
     if (sale && !followUp && hasManualDelivery) setDeliveryIncluded(false);
     if (sale && !followUp && !hasManualDelivery) {
       try {
-        const response = await fetch(`/api/admin/sales/${sale.id}?deliveryDistance=1`, { cache: "no-store" });
-        const context = await response.json();
+        let response = await fetch(`/api/admin/sales/${sale.id}?deliveryDistance=1`, { cache: "no-store" });
+        let context = await response.json();
+        if (!response.ok && response.status === 422 && /^\d{9}$/.test(String(sale.nif || ""))) {
+          const nifResponse = await fetch(`/api/nifs?nif=${encodeURIComponent(sale.nif)}`, { cache: "no-store" });
+          const customer = nifResponse.ok ? await nifResponse.json() : null;
+          const address = String(customer?.morada || customer?.codigoPostal || "").trim();
+          if (address) {
+            response = await fetch(`/api/admin/sales/${sale.id}?deliveryDistance=1&address=${encodeURIComponent(address)}&addressSource=${encodeURIComponent(customer?.source || "nif")}`, { cache: "no-store" });
+            context = await response.json();
+          }
+        }
         if (!response.ok) throw new Error(context.error || "Não foi possível calcular a zona de entrega.");
         setDeliveryContext(context);
         if (context.withinRadius) setDeliveryIncluded(true);
@@ -131,7 +142,7 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
         if (!deliveryOptions.length) throw new Error("Não foi possível calcular os dois portes. Confirme os pesos dos artigos e atualize a tabela EVORACKS.");
       }
       const payload = new FormData();
-      if (includeProposal) { payload.append("includeProposal", "true"); payload.append("deliveryIncluded", String(deliveryIncluded && !hasManualDelivery)); payload.append("assemblyIncluded", String(assemblyIncluded)); }
+      if (includeProposal) { payload.append("includeProposal", "true"); payload.append("deliveryIncluded", String(deliveryIncluded && !hasManualDelivery)); payload.append("assemblyIncluded", String(assemblyIncluded)); payload.append("paymentOptions", JSON.stringify(fullPaymentOnly ? ["full"] : ["phased", "full"])); }
       if (includeProposal && sale && !hasManualDelivery && !deliveryIncluded && deliveryOptions.length) payload.append("deliveryOptions", JSON.stringify(deliveryOptions));
       payload.append("email", email); payload.append("subject", subject); payload.append("message", message);
       if (sale) { payload.append("saleId", sale.id); if (includeGroup) payload.append("includeGroup", "true"); if (followUp) payload.append("followUp", "true"); }
@@ -152,7 +163,7 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
   }
   function closeComposer() {
     if (!sent) {
-      try { localStorage.setItem(draftKey, JSON.stringify({ email, subject, message, includeProposal, deliveryIncluded, assemblyIncluded, includeGroup, savedAt: new Date().toISOString() })); } catch { /* Ignore unavailable browser storage. */ }
+      try { localStorage.setItem(draftKey, JSON.stringify({ email, subject, message, includeProposal, deliveryIncluded, assemblyIncluded, fullPaymentOnly, includeGroup, savedAt: new Date().toISOString() })); } catch { /* Ignore unavailable browser storage. */ }
     }
     setOpen(false);
   }
@@ -165,13 +176,15 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
       <div className={styles.editor}>
         {groupSales?.length > 1 && <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-orange-200 bg-orange-50/60 p-4 text-sm"><input type="checkbox" checked={includeGroup} onChange={(event) => setIncludeGroup(event.target.checked)} className="mt-1 accent-orange-600" /><span><strong>Enviar grupo completo ({groupSales.length} orçamentos)</strong><span className="mt-1 block text-xs text-gray-500">Inclui todos os PDFs e desenhos deste grupo num único email. Confirme os anexos na pré-visualização.</span></span></label>}
         <section className="space-y-3 rounded-2xl border border-orange-200 bg-orange-50/40 p-4" aria-label="Página privada da proposta">
-          <label className="flex cursor-pointer items-start gap-3 text-sm"><input type="checkbox" checked={includeProposal} disabled={busy} onChange={(event) => setIncludeProposal(event.target.checked)} className="mt-1 accent-orange-600" /><span><strong>Incluir botão para consultar e adjudicar</strong><span className="mt-1 block text-xs leading-relaxed text-gray-500">O cliente pode ver o orçamento e os desenhos, pedir contacto ou adjudicar com pagamento faseado (1/3 + 2/3) ou integral. IBAN: PT50 0170 3378 0304 0019 8612 2.</span></span></label>
+          <label className="flex cursor-pointer items-start gap-3 text-sm"><input type="checkbox" checked={includeProposal} disabled={busy} onChange={(event) => setIncludeProposal(event.target.checked)} className="mt-1 accent-orange-600" /><span><strong>Incluir botão para consultar e adjudicar</strong><span className="mt-1 block text-xs leading-relaxed text-gray-500">O cliente pode ver o orçamento e os desenhos, pedir contacto ou adjudicar com {fullPaymentOnly ? "pagamento total" : "pagamento faseado (1/3 + 2/3) ou total"}. IBAN: PT50 0170 3378 0304 0019 8612 2.</span></span></label>
           {includeProposal && <div className="space-y-3 border-t border-orange-100 pt-3">
             {sale && !followUp && !hasManualDelivery && <div className="rounded-xl border border-[#dce8f2] bg-[#f5faff] p-3 text-xs leading-relaxed text-[#365c73]">
               {deliveryContext?.loading ? <p>A verificar a distância e os portes…</p> : deliveryContext?.error ? <p className="text-amber-800">{deliveryContext.error} Pode confirmar manualmente se a entrega fica incluída.</p> : deliveryContext?.withinRadius ? <p>A morada fica a {deliveryContext.distances?.map((base) => `${base.distanceKm.toLocaleString("pt-PT", { maximumFractionDigits: 1 })} km de ${base.name}`).join(" e ")}. Está dentro dos 50 km de uma sede.</p> : deliveryContext?.withinRadius === false ? <><p>A morada fica fora dos 50 km das duas sedes. Peso EVORACKS considerado: {deliveryWeightKg.toLocaleString("pt-PT", { maximumFractionDigits: 2 })} kg.</p>{deliveryOptions.length ? <div className="mt-2 grid gap-1.5 sm:grid-cols-2">{deliveryOptions.map((option) => <div key={option.id} className="rounded-lg border border-[#dce8f2] bg-white px-3 py-2"><strong>{option.label} · {new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(option.price)}</strong><span className="mt-0.5 block text-[11px] text-[#6e6e73]">{option.description}</span></div>)}</div> : <p className="mt-1 text-amber-800">Não foi possível calcular os portes por peso. Confirme se a tabela EVORACKS e os pesos dos artigos estão atualizados.</p>}</> : <p>Não foi possível classificar a zona de entrega.</p>}
+              {deliveryContext?.addressSource && deliveryContext?.matchedAddress && <p className="mt-1 text-[10px] text-[#6e6e73]">Morada localizada {deliveryContext.addressSource === "orcamento" ? "no orçamento" : deliveryContext.addressSource === "ficha" ? "na ficha do cliente" : deliveryContext.addressSource === "historico" ? "no histórico do cliente" : "através do NIF"}: {deliveryContext.matchedAddress}</p>}
               <p className="mt-1 text-[10px] text-[#6e6e73]">Distâncias aproximadas em linha reta desde o centro de cada localidade.</p>
             </div>}
             <div className="flex flex-wrap gap-4 text-xs">{!hasManualDelivery && <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={deliveryIncluded} disabled={busy} onChange={(event) => setDeliveryIncluded(event.target.checked)} className="accent-orange-600" />{deliveryContext?.withinRadius ? "Confirmo: entrega gratuita incluída (até 50 km)" : "Oferecer entrega gratuita neste orçamento"}</label>}<label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={assemblyIncluded} disabled={busy} onChange={(event) => setAssemblyIncluded(event.target.checked)} className="accent-orange-600" />Confirmo: montagem incluída</label></div>
+            <label className="flex cursor-pointer items-start gap-2 text-xs"><input type="checkbox" checked={fullPaymentOnly} disabled={busy} onChange={(event) => setFullPaymentOnly(event.target.checked)} className="mt-0.5 accent-orange-600" /><span><strong>Disponibilizar apenas pagamento total</strong><span className="mt-0.5 block text-[11px] text-[#6e6e73]">Sem esta opção, o cliente pode escolher pagamento faseado ou total.</span></span></label>
             {includeProposal && sale && !hasManualDelivery && !deliveryIncluded && deliveryContext?.withinRadius === false && deliveryOptions.length > 0 && <p className="text-[11px] leading-relaxed text-[#365c73]">As duas modalidades aparecem na página privada e o cliente escolhe uma ao adjudicar. A entrega standard custa 33% da tarifa EVORACKS e poderá demorar até 15 dias; a prioritária usa a tarifa integral.</p>}
             <p className="text-[11px] leading-relaxed text-gray-500">Estas indicações só aparecem na página se as assinalar. Os valores e descontos são retirados de cada orçamento. {!sale && "O orçamento e os desenhos preparados serão também guardados nas vendas."} Os anexos extra seguem apenas no email.</p>
             <p className="text-[11px] leading-relaxed text-gray-500">Estas indicações só aparecem na página se as assinalar. Os valores e descontos são retirados de cada orçamento. {!sale && "O orçamento e os desenhos preparados serão também guardados nas vendas."} Os anexos extra seguem apenas no email.</p>

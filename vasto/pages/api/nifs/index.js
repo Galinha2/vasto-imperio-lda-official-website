@@ -21,13 +21,16 @@ export default async function handler(req, res) {
   }
 
   // Names from previous orders are private: only expose them to an authenticated admin.
+  let rememberedName = "Cliente";
   if (verifySession(req.cookies?.[SESSION_COOKIE])) {
     try {
       const profiles = await listCustomerProfiles().catch(() => []);
       const profile = profiles.find(item => item.record.nif === nif)?.record;
-      if (profile) return res.status(200).json({ nome: profile.name, nif, codigoPostal: profile.address || "", morada: profile.address || "", source: "ficha" });
+      if (profile?.name && hasCustomerName(profile.name)) rememberedName = profile.name;
+      if (profile?.address?.trim()) return res.status(200).json({ nome: profile.name, nif, codigoPostal: profile.address, morada: profile.address, source: "ficha" });
       const customer = customerSuggestions(await listSales(), nif, "nif").find((item) => item.nif === nif);
-      if (customer) return res.status(200).json({ nome: customer.name, nif: customer.nif, codigoPostal: customer.address || "", source: "historico" });
+      if (customer?.name && hasCustomerName(customer.name)) rememberedName = customer.name;
+      if (customer?.address?.trim()) return res.status(200).json({ nome: customer.name, nif: customer.nif, codigoPostal: customer.address, morada: customer.address, source: "historico" });
     } catch { /* A history lookup failure must not prevent manual entry. */ }
   }
   try {
@@ -56,16 +59,17 @@ export default async function handler(req, res) {
     const codigoPostal = morada || "";
 
     return res.status(200).json({
-      nome,
+      nome: hasCustomerName(nome) ? nome : rememberedName,
       nif,
       nomeEncontrado: hasCustomerName(nome),
       codigoPostal,
       morada: morada || "",
+      source: "nif",
     });
   } catch (err) {
     console.error("Erro ao obter NIF:", err);
     return res.status(200).json({
-      nome: "Cliente",
+      nome: rememberedName,
       nif,
       codigoPostal: "",
       morada: "",

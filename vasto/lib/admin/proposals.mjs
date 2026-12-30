@@ -38,9 +38,10 @@ export async function registerEmailQuote(attachments, email) {
   return sale.id;
 }
 
-export async function createProposal({ saleIds, recipient, deliveryIncluded = false, assemblyIncluded = false, deliveryOptions = [] }, deps = {}) {
+export async function createProposal({ saleIds, recipient, deliveryIncluded = false, assemblyIncluded = false, deliveryOptions = [], paymentOptions = ['phased', 'full'] }, deps = {}) {
   if (!Array.isArray(saleIds) || !saleIds.length || saleIds.length > 20 || new Set(saleIds).size !== saleIds.length) throw fail('Selecione entre 1 e 20 orçamentos.');
   if (typeof deliveryIncluded !== 'boolean' || typeof assemblyIncluded !== 'boolean') throw fail('Confirme as condições de entrega e montagem.');
+  if (!Array.isArray(paymentOptions) || !paymentOptions.length || paymentOptions.some(option => !['phased', 'full'].includes(option)) || new Set(paymentOptions).size !== paymentOptions.length) throw fail('As opções de pagamento não são válidas.');
   if (!Array.isArray(deliveryOptions) || deliveryOptions.length && (deliveryIncluded || deliveryOptions.length !== 2)) throw fail('Confirme as opções de entrega.');
   const cleanDeliveryOptions = deliveryOptions.map(option => ({ id: String(option?.id || ''), label: String(option?.label || '').trim().slice(0, 120), price: Number(option?.price), description: String(option?.description || '').trim().slice(0, 240) }));
   if (cleanDeliveryOptions.length && (!cleanDeliveryOptions.some(option => option.id === 'standard') || !cleanDeliveryOptions.some(option => option.id === 'express') || cleanDeliveryOptions.some(option => !['standard', 'express'].includes(option.id) || !option.label || !Number.isFinite(option.price) || option.price < 0 || option.price > 100000))) throw fail('As opções de entrega não são válidas.');
@@ -73,7 +74,7 @@ export async function createProposal({ saleIds, recipient, deliveryIncluded = fa
   const effectiveDeliveryOptions = hasManualDelivery ? [] : cleanDeliveryOptions;
   const proposal = { id: proposalId, tokenHash: digest(token), createdAt: new Date().toISOString(), recipient,
     linkCiphertext: sealProposalToken(proposalId, token),
-    deliveryIncluded: hasManualDelivery ? false : deliveryIncluded, assemblyIncluded, deliveryOptions: effectiveDeliveryOptions, iban: PROPOSAL_IBAN, quotes, accepted: null, contact: null, revoked: false };
+    deliveryIncluded: hasManualDelivery ? false : deliveryIncluded, assemblyIncluded, deliveryOptions: effectiveDeliveryOptions, paymentOptions, iban: PROPOSAL_IBAN, quotes, accepted: null, contact: null, revoked: false };
   await (deps.insertProposal || repository.insertProposal)(proposal);
   return { proposal, token, path: `/proposta/${proposal.id}/${token}` };
 }
@@ -129,7 +130,7 @@ export function assertCurrentProposal(proposal, sales) {
 }
 export function publicProposal(proposal, sales, profile = {}) {
   const accepted = proposal.accepted ? Object.fromEntries(Object.entries(proposal.accepted).filter(([key]) => key !== 'linkCiphertext')) : null;
-  return { id: proposal.id, confirmationEmailStatus: proposal.notificationDelivery?.['accept:customer']?.status || 'pending', approvalEmailStatus: proposal.notificationDelivery?.['approved:customer']?.status || 'pending', createdAt: proposal.createdAt, deliveryIncluded: proposal.deliveryIncluded, deliveryOptions: proposal.deliveryOptions || [], assemblyIncluded: proposal.assemblyIncluded,
+  return { id: proposal.id, confirmationEmailStatus: proposal.notificationDelivery?.['accept:customer']?.status || 'pending', approvalEmailStatus: proposal.notificationDelivery?.['approved:customer']?.status || 'pending', createdAt: proposal.createdAt, deliveryIncluded: proposal.deliveryIncluded, deliveryOptions: proposal.deliveryOptions || [], paymentOptions: proposal.paymentOptions || ['phased', 'full'], assemblyIncluded: proposal.assemblyIncluded,
     iban: proposal.iban, email: proposal.recipient, accepted: accepted ? { ...accepted, proof: publicProof(accepted.proof), review: { status: proposalReviewStatus(accepted), at: accepted.review?.at || null } } : null, contact: proposal.contact,
     quotes: proposal.quotes.map(item => { const sale = sales.find(sale => sale.id === item.saleId); return { ...withProposalArticleImages(item.quote), deliveryStatus: sale?.deliveryStatus || 'por_entregar', deliveryScheduledDate: sale?.deliveryScheduledDate || '', orderCancelledAt: sale?.orderCancelledAt || null, contact: savedProposalContact(sale, proposal.recipient, profile), canAccept: !sale?.orderCancelledAt && !proposal.accepted && sale?.status === 'em_preparacao' && !sale.quoteNotSelected && !sale.portalAcceptance }; }) };
 }
@@ -165,6 +166,7 @@ export function proposalAction(proposal, sales, input, now = new Date().toISOStr
     return { proposal, changes: [], repeated: true };
   }
   if (input.action === 'contact' && proposal.contact) return { proposal, changes: [], repeated: true };
+  if (input.action === 'accept' && !(proposal.paymentOptions || ['phased', 'full']).includes(input.paymentMethod)) throw fail('Esta proposta permite apenas as modalidades de pagamento indicadas.', 400);
   const sale = sales.find(sale => sale.id === input.saleId);
   if (input.action === 'accept' && (sale.status === 'confirmada' || sale.quoteNotSelected || sale.portalAcceptance)) throw fail('Este orçamento já foi confirmado ou substituído. Contacte a nossa equipa.', 409);
   if (input.action === 'accept' && sale.quoteGroupId && sales.some(other => other.id !== sale.id && other.quoteGroupId === sale.quoteGroupId && (other.status === 'confirmada' || (other.portalAcceptance && proposalReviewStatus(other.portalAcceptance) !== 'rejected')))) throw fail('Outra versão deste orçamento já foi enviada para análise ou confirmada. Contacte a nossa equipa.', 409);

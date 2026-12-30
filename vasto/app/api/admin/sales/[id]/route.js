@@ -19,7 +19,11 @@ export async function GET(request, { params }) {
     const sale = await getSale(id);
     if (!sale || sale.mergedInto || sale.mergeArchived) return NextResponse.json({ error: 'Orçamento não encontrado.' }, { status: 404 });
     if (new URL(request.url).searchParams.get("deliveryDistance") === "1") {
-      const address = String(sale.orderDetails?.moradaEnvio || sale.orderDetails?.moradaFiscal || "").trim();
+      const params = new URL(request.url).searchParams;
+      const storedAddress = String(sale.orderDetails?.moradaEnvio || sale.orderDetails?.moradaFiscal || "").trim();
+      const suppliedAddress = String(params.get("address") || "").trim().slice(0, 500);
+      const suppliedSource = ["ficha", "historico"].includes(params.get("addressSource")) ? params.get("addressSource") : "nif";
+      const address = storedAddress || suppliedAddress;
       if (!address) return NextResponse.json({ error: "Este orçamento não tem uma morada de entrega para localizar." }, { status: 422 });
       const query = new URLSearchParams({ format: "jsonv2", limit: "1", countrycodes: "pt", q: `${address}, Portugal` });
       const response = await fetch(`https://nominatim.openstreetmap.org/search?${query}`, {
@@ -55,7 +59,7 @@ export async function GET(request, { params }) {
         const weightKg = supplierLines.reduce((sum, line) => sum + (Number(line.peso) || 0) * (Number(line.unidades) || 0), 0);
         if (catalog?.shipping?.length && weightKg > 0) freight = { weightKg: Math.round(weightKg * 100) / 100, expressPrice: calculateEvoracksFreight(weightKg, catalog.shipping) };
       } catch { /* Distance classification remains available when the supplier catalog is not configured. */ }
-      return NextResponse.json({ distances, nearestBase: nearest.name, withinRadius: distances.some((item) => item.withinRadius), matchedAddress: destination.display_name, freight, shippingRates }, { headers: { "Cache-Control": "no-store" } });
+      return NextResponse.json({ distances, nearestBase: nearest.name, withinRadius: distances.some((item) => item.withinRadius), matchedAddress: destination.display_name, addressSource: storedAddress ? "orcamento" : suppliedSource, freight, shippingRates }, { headers: { "Cache-Control": "no-store" } });
     }
     return NextResponse.json({ sale }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) { return NextResponse.json({ error: error.status ? error.message : 'Não foi possível consultar o orçamento.' }, { status: error.status || 500 }); }

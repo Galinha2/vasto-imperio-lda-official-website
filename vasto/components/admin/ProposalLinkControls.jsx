@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { IoLinkOutline, IoOpenOutline } from "react-icons/io5";
+import ProposalTermsEditor from "./ProposalTermsEditor";
 
 export default function ProposalLinkControls({ sale }) {
   const proposalIds = useMemo(() => [...new Set([...(sale.quoteProposalIds || []), sale.quoteProposalId, sale.portalAcceptance?.proposalId].filter(Boolean))], [sale.quoteProposalIds, sale.quoteProposalId, sale.portalAcceptance?.proposalId]);
@@ -64,6 +65,7 @@ export default function ProposalLinkControls({ sale }) {
         </div>
         <div className="flex flex-wrap gap-2">
           {pageAvailable && !pageRevoked && <a href={`/api/admin/proposals/${pageProposalId}?resource=customer-page`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#0879c0] px-4 text-xs font-semibold text-white transition hover:bg-[#066aa9]"><IoOpenOutline />Ver página de adjudicação</a>}
+          {pageAvailable && <ProposalTermsEditor proposalId={pageProposalId} terms={statuses[pageProposalId]?.terms} revoked={pageRevoked} onSaved={terms => setStatuses(current => ({ ...current, [pageProposalId]: { ...current[pageProposalId], terms } }))} />}
           <button type="button" disabled={!loaded || busy} onClick={updateLinks} className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border px-4 text-xs font-semibold transition disabled:cursor-wait disabled:opacity-50 ${revoked ? "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100" : "border-[#dfe3e8] bg-white text-[#526170] hover:border-red-200 hover:bg-red-50 hover:text-red-700"}`}>
             <IoLinkOutline />{busy ? (revoked ? "A ativar…" : "A desativar…") : !loaded ? "A consultar…" : revoked ? "Ativar ligação" : "Desativar ligação"}
           </button>

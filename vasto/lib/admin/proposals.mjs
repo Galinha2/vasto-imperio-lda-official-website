@@ -79,6 +79,33 @@ export async function createProposal({ saleIds, recipient, deliveryIncluded = fa
   return { proposal, token, path: `/proposta/${proposal.id}/${token}` };
 }
 
+export async function updateProposalTerms(id, input, deps = {}) {
+  const read = deps.readProposal || repository.readProposal;
+  const commit = deps.commitProposal || repository.commitProposal;
+  if (typeof input?.deliveryIncluded !== 'boolean' || typeof input?.assemblyIncluded !== 'boolean') throw fail('Confirme as condições de entrega e montagem.');
+  const paymentOptions = input.paymentOptions;
+  if (!Array.isArray(paymentOptions) || !paymentOptions.length || paymentOptions.some(option => !['phased', 'full'].includes(option)) || new Set(paymentOptions).size !== paymentOptions.length) throw fail('As opções de pagamento não são válidas.');
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const proposal = await read(id);
+    if (!proposal) throw fail('Proposta não encontrada.', 404);
+    if (proposal.revoked) throw fail('Ative a ligação antes de editar as opções.', 409);
+    if (proposal.accepted) throw fail('Esta proposta já foi adjudicada e não pode ser alterada.', 409);
+    const existingDeliveryOptions = proposal.deliveryOptions || [];
+    if (proposal.deliveryIncluded && !input.deliveryIncluded && !existingDeliveryOptions.length) throw fail('Esta proposta não tem portes definidos. Para retirar a entrega incluída, envie uma nova proposta com as modalidades de entrega calculadas.');
+    const next = {
+      ...proposal,
+      deliveryIncluded: input.deliveryIncluded,
+      deliveryOptions: input.deliveryIncluded ? [] : existingDeliveryOptions,
+      assemblyIncluded: input.assemblyIncluded,
+      paymentOptions: [...paymentOptions],
+      termsUpdatedAt: new Date().toISOString(),
+    };
+    try { await commit(proposal, next, []); return next; }
+    catch (error) { if (error.status !== 409 || attempt === 2) throw error; }
+  }
+  throw fail('A proposta foi alterada entretanto. Atualize a página.', 409);
+}
+
 // Rebase outstanding private proposal links whenever their source quote is edited.
 // The customer keeps the same private URL, but it now displays the current PDF,
 // articles, totals and drawings. Accepted proposals remain an immutable record.

@@ -4,7 +4,7 @@ import { readProposal, commitProposal } from '@/lib/admin/proposal-store.mjs';
 import { notifyProposalAction } from '@/lib/admin/proposal-notifications.mjs';
 import { reviewProposal } from '@/lib/admin/proposal-review.mjs';
 import { readProposalProof } from '@/lib/admin/proposal-proof.mjs';
-import { proposalHeaders } from '@/lib/admin/proposals.mjs';
+import { proposalHeaders, updateProposalTerms } from '@/lib/admin/proposals.mjs';
 import { openProposalToken } from '@/lib/admin/proposal-link-token.mjs';
 
 export const runtime = 'nodejs';
@@ -56,7 +56,7 @@ export async function GET(request, { params }) {
     }
     if (resource === 'admin-status') {
       if (!proposal) return NextResponse.json({ error: 'Proposta não encontrada.' }, { status: 404, headers: noStore });
-      return NextResponse.json({ revoked: Boolean(proposal.revoked), available: Boolean(proposal.linkCiphertext || proposal.accepted?.linkCiphertext), viewTracking: proposal.viewTracking || null }, { headers: noStore });
+      return NextResponse.json({ revoked: Boolean(proposal.revoked), available: Boolean(proposal.linkCiphertext || proposal.accepted?.linkCiphertext), viewTracking: proposal.viewTracking || null, terms: { deliveryIncluded: Boolean(proposal.deliveryIncluded), deliveryOptions: proposal.deliveryOptions || [], assemblyIncluded: Boolean(proposal.assemblyIncluded), paymentOptions: proposal.paymentOptions || ['phased','full'], accepted: Boolean(proposal.accepted) } }, { headers: noStore });
     }
     return NextResponse.json({ error: 'Ação da proposta inválida.' }, { status: 404, headers: noStore });
   } catch (error) {
@@ -99,6 +99,10 @@ export async function POST(request, { params }) {
       if (!proposal) return NextResponse.json({ error: 'Proposta não encontrada.' }, { status: 404, headers: noStore });
       if (proposal.revoked !== body.revoked) await commitProposal(proposal, { ...proposal, revoked: body.revoked }, []);
       return NextResponse.json({ revoked: body.revoked }, { headers: noStore });
+    }
+    if (body.action === 'terms') {
+      const proposal = await updateProposalTerms(id, body);
+      return NextResponse.json({ terms: { deliveryIncluded: proposal.deliveryIncluded, deliveryOptions: proposal.deliveryOptions || [], assemblyIncluded: proposal.assemblyIncluded, paymentOptions: proposal.paymentOptions || ['phased','full'] } }, { headers: noStore });
     }
     return NextResponse.json({ error: 'Ação da proposta inválida.' }, { status: 400 });
   } catch (error) {

@@ -51,7 +51,7 @@ export default function QuoteEmailButton({ prepare, sale, groupSales, compact = 
   const expressPrice = calculateEvoracksFreight(deliveryWeightKg, deliveryContext?.shippingRates || []);
   const deliveryOptions = Number.isFinite(expressPrice) && expressPrice > 0 ? [
     { id: "standard", label: "Entrega standard", price: Number((expressPrice * 0.33).toFixed(2)), description: "O prazo de entrega poderá estender-se até 15 dias." },
-    { id: "express", label: "Entrega prioritária por transportadora", price: expressPrice, description: "Expedição prioritária através da transportadora EVORACKS." },
+    { id: "express", label: "Entrega prioritária por transportadora", price: expressPrice, description: "Expedição prioritária através de transportadora." },
   ] : [];
   useEffect(() => {
     if (!open || sent) return;
